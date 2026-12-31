@@ -1,0 +1,107 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { PayForm, RemoveButton, ReplyForm } from "@/components/posts/account";
+import { StatusBadge } from "@/components/posts/StatusBadge";
+import { Steps } from "@/components/posts/Steps";
+import { getPostText, timeLeft } from "@/i18n/posts";
+import { formatPrice, postRubricName } from "@/lib/post-rubrics";
+import { isLocale } from "@/lib/time";
+import { canPay, payMethods } from "@/server/payments/orders";
+import { isLive } from "@/server/posts/flow";
+import { getMine } from "@/server/posts/posts";
+import { requireReader } from "@/server/reader/session";
+import { listPrices } from "@/server/settings";
+
+export const metadata: Metadata = { robots: { index: false } };
+
+const STEP = { needs_author: 1, in_review: 1, awaiting_payment: 2, published: 3, rejected: 1, removed: 3 };
+
+export default async function MyPostPage({ params }: { params: Promise<{ locale: string; number: string }> }) {
+  const { locale, number } = await params;
+  if (!isLocale(locale) || !/^\d{1,9}$/.test(number)) notFound();
+  const reader = await requireReader(locale, `/${locale}/kabinet/${number}`);
+  const mine = await getMine(reader, Number(number));
+  if (!mine) notFound();
+  const { post, photos, messages } = mine;
+  const t = getPostText(locale);
+  const now = new Date();
+  const live = isLive(post, now);
+  const closed = post.status === "rejected" || post.status === "removed";
+  const [prices, methods] = await Promise.all([listPrices(), payMethods()]);
+  const price = formatPrice(post, locale);
+
+  return (
+    <>
+      <Link href={`/${locale}/kabinet`} className="font-semibold text-kok underline underline-offset-4">{t.myPosts}</Link>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h1 className="head text-[clamp(1.875rem,1.3rem+2.4vw,2.75rem)]">{post.title}</h1>
+        <StatusBadge post={post} t={t} />
+      </div>
+      {!closed && <Steps names={t.steps} current={STEP[post.status]} />}
+
+      <div className="mt-6 grid items-start gap-x-12 gap-y-10 lg:grid-cols-[1fr_22rem]">
+        <div className="space-y-10">
+          {canPay(post) && (
+            <section>
+              <h2 className="head mb-4 text-[1.75rem]">{post.status === "published" ? t.extendTitle : t.payTitle}</h2>
+              <PayForm
+                locale={locale}
+                postId={post.id}
+                methods={methods}
+                terms={prices.map((item) => ({ term: item.term, name: locale === "ru" ? item.nameRu : item.nameKk, amount: item.amount }))}
+              />
+            </section>
+          )}
+          <section>
+            <h2 className="head mb-4 text-[1.75rem]">{t.chat}</h2>
+            <ol className="space-y-3">
+              {messages.map((message) => {
+                const own = message.sender === "reader";
+                return (
+                  <li key={message.id} className={`max-w-[34rem] rounded-xl px-4 py-3 ${own ? "ml-auto rounded-tr-sm bg-kok text-white" : message.sender === "editor" ? "rounded-tl-sm bg-[#fff1cc]" : "rounded-tl-sm bg-aspan"}`}>
+                    <span className={`block text-sm font-semibold ${own ? "text-white/85" : "text-soft"}`}>{own ? t.you : message.sender === "editor" ? t.editor : t.moderator}</span>
+                    <span className="whitespace-pre-line">{(locale === "ru" && message.textRu) || message.textKk}</span>
+                  </li>
+                );
+              })}
+            </ol>
+            {!closed && <div className="mt-5"><ReplyForm locale={locale} number={post.number} /></div>}
+          </section>
+        </div>
+
+        <aside className="space-y-4 bg-aspan p-6">
+          {photos.length > 0 && (
+            <ul className="grid grid-cols-3 gap-2">
+              {photos.map((photo) => (
+                <li key={photo.id} className="relative aspect-square overflow-hidden rounded-sm"><Image src={photo.path} alt="" fill sizes="110px" className="object-cover" /></li>
+              ))}
+            </ul>
+          )}
+          <p className="font-bold text-al">{postRubricName(post.rubric, locale)}</p>
+          {price && <p className="head text-[1.5rem] text-jasyl">{price}</p>}
+          <p className="whitespace-pre-line">{post.text}</p>
+          <p className="text-[0.9375rem] text-soft">
+            {t.number(post.number)}
+            {live && post.expiresAt && `, ${timeLeft(post.expiresAt, now, t)}`}
+          </p>
+          {post.publishedAt && (
+            <dl className="flex gap-8 border-t border-aspan-deep pt-3">
+              <div><dt className="text-[0.9375rem] text-soft">{t.statViews}</dt><dd className="head text-[1.625rem]">{post.views}</dd></div>
+              <div><dt className="text-[0.9375rem] text-soft">{t.statPhone}</dt><dd className="head text-[1.625rem]">{post.phoneViews}</dd></div>
+            </dl>
+          )}
+          {post.rejectReason && <p><b>{t.reason}:</b> {post.rejectReason}</p>}
+          {!closed && (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-aspan-deep pt-4">
+              {live && <Link href={`/${locale}/jazbalar/${post.number}`} className="button">{t.open}</Link>}
+              <Link href={`/${locale}/kabinet/${post.number}/tuzetu`} className="button button-quiet">{t.edit}</Link>
+              <RemoveButton locale={locale} number={post.number} />
+            </div>
+          )}
+        </aside>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,223 @@
+@import "tailwindcss";
+
+/* Цвета сняты с шапки газеты: алое слово, зелёный росчерк, синяя волна, небо. */
+@theme {
+  --color-al: #db121a;
+  --color-al-deep: #b80d14;
+  --color-jasyl: #00734a;
+  --color-kok: #194599;
+  --color-kok-deep: #1a2f78;
+  --color-aspan: #e6f2f8;
+  --color-aspan-deep: #c3dfee;
+  --color-ink: #1a1a1a;
+  --color-soft: #55606b;
+  --color-line: #d3dde5;
+
+  --font-sans: var(--font-fira), system-ui, sans-serif;
+  --font-head: var(--font-fira-condensed), "Arial Narrow", sans-serif;
+  --font-serif: var(--font-source-serif), Georgia, serif;
+
+  --breakpoint-xs: 26rem;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background: #fff;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-al);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  .on-blue :focus-visible {
+    outline-color: #fff;
+  }
+  ::selection {
+    background: var(--color-aspan-deep);
+  }
+}
+
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: 78rem;
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 4vw, 2.25rem);
+  }
+
+  /* Заголовки: плотный узкий гротеск, как в газетном наборе. */
+  .head {
+    font-family: var(--font-head);
+    font-weight: 800;
+    line-height: 1.04;
+    letter-spacing: -0.008em;
+  }
+
+  /* Ссылка-карточка: подчёркивание появляется у заголовка, где бы ни был курсор. */
+  .story:hover .story-title,
+  .story:focus-visible .story-title {
+    text-decoration: underline;
+    text-decoration-thickness: 0.07em;
+    text-underline-offset: 0.12em;
+  }
+
+  /*
+   * Колонтитул рубрики. В газете название рубрики отделено косой чертой
+   * от номера и даты и стоит на чёрной линейке. Здесь то же самое.
+   */
+  .folio {
+    display: flex;
+    align-items: flex-end;
+    border-bottom: 2px solid currentColor;
+    line-height: 1;
+  }
+  .folio-title {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 700;
+    font-size: clamp(1.75rem, 3.4vw, 2.375rem);
+    padding-block: 0.1em 0.24em;
+    letter-spacing: -0.01em;
+  }
+  .folio-slash {
+    align-self: stretch;
+    width: 2px;
+    margin-inline: 1.5rem 1.25rem;
+    background: currentColor;
+    transform: skewX(-24deg);
+  }
+  .folio-aside {
+    padding-bottom: 0.7rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .prose-news {
+    font-family: var(--font-serif);
+    font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem);
+    line-height: 1.62;
+  }
+  .prose-news > * + * {
+    margin-top: 1.1em;
+  }
+  .prose-news h2 {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 1.5em;
+    line-height: 1.1;
+    margin-top: 1.6em;
+  }
+  .prose-news h2 + * {
+    margin-top: 0.6em;
+  }
+  .prose-news ul {
+    padding-left: 1.15em;
+    list-style: disc;
+  }
+  .prose-news li + li {
+    margin-top: 0.4em;
+  }
+  .prose-news li::marker {
+    color: var(--color-al);
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    border-radius: 0.375rem;
+    font-weight: 700;
+    background: var(--color-al);
+    color: #fff;
+    transition: background-color 0.15s;
+  }
+  .button:hover {
+    background: var(--color-al-deep);
+  }
+  .button-quiet {
+    background: transparent;
+    color: var(--color-kok);
+    box-shadow: inset 0 0 0 2px var(--color-kok);
+  }
+  .button-quiet:hover {
+    background: var(--color-aspan);
+  }
+
+  .field {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid #8b9aa8;
+    border-radius: 0.375rem;
+    background: #fff;
+    font: inherit;
+  }
+  .field:focus-visible {
+    outline: 3px solid var(--color-kok);
+    outline-offset: 0;
+    border-color: var(--color-kok);
+  }
+}
+
+/* Единственная анимация страницы: волна дотекает до места, глаз в логотипе моргает один раз. */
+@keyframes flow {
+  from {
+    transform: translateX(-5%);
+  }
+}
+@keyframes blink {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  45%,
+  55% {
+    transform: scaleY(0.06);
+  }
+}
+.wave-flow {
+  animation: flow 1.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.logo-eye {
+  transform-box: view-box;
+  animation: blink 0.32s ease-in-out 1.5s 1;
+}
+a:hover > .logo .logo-eye {
+  animation: blink 0.32s ease-in-out 1;
+  animation-name: blink-again;
+}
+@keyframes blink-again {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  45%,
+  55% {
+    transform: scaleY(0.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
