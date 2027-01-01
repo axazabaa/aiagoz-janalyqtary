@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import Link from "@/components/Link";
 import { IssueForm } from "@/components/desk/IssueForm";
 import { Saved } from "@/components/desk/Saved";
 import { formatDay, localNow } from "@/lib/time";

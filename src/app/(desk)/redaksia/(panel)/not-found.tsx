@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 
 /** Такой статьи или раздела нет, либо у сотрудника нет к ним доступа. */
 export default function DeskNotFound() {

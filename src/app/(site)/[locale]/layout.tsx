@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 import { fontVariables } from "@/app/fonts";
 import { Footer } from "@/components/layout/Footer";
 import { Visit } from "@/components/layout/Visit";
+import { DemoBar } from "@/demo/Bar";
+import { WAIT } from "@/demo/wait";
 import { getDictionary } from "@/i18n/dictionary";
+import { DEMO } from "@/lib/demo";
 import { isLocale, LOCALES } from "@/lib/time";
 import { pageMeta } from "@/server/meta";
 import { siteUrl } from "@/server/site";
@@ -44,11 +47,13 @@ export default async function SiteLayout({ children, params }: Props) {
   if (!isLocale(locale)) return <html lang="kk" className={fontVariables}><body>{children}</body></html>;
   const d = getDictionary(locale);
   return (
-    <html lang={locale} className={fontVariables}>
+    <html lang={locale} className={fontVariables} suppressHydrationWarning={DEMO}>
       <body>
         <a href="#main" className="absolute top-2 left-2 z-50 -translate-y-20 rounded bg-white px-4 py-3 font-bold text-kok focus:translate-y-0">
           {d.skip}
         </a>
+        {DEMO && <script dangerouslySetInnerHTML={{ __html: WAIT }} />}
+        {DEMO && <DemoBar place={locale} />}
         {children}
         <Footer locale={locale} />
         <Visit />

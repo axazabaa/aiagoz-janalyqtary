@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 import { savePostAction, type SiteFormState } from "@/app/(site)/[locale]/actions";
 import { getPostText } from "@/i18n/posts";
+import { DEMO } from "@/lib/demo";
 import { POST_RUBRICS, type PostRubricSlug } from "@/lib/post-rubrics";
 import type { Locale } from "@/lib/time";
 import { SubmitButton } from "./bits";
@@ -188,7 +189,8 @@ export function PostForm({ locale, initial }: { locale: Locale; initial: PostIni
         {uploadError && <p role="alert" className="mt-1 font-semibold text-al">{uploadError}</p>}
       </div>
 
-      {rubric === "jerles" && (
+      {/* В показательной версии ролик хранить негде. */}
+      {rubric === "jerles" && !DEMO && (
         <div>
           <p className={label}>{t.video}</p>
           {video ? (

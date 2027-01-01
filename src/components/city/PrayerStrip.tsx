@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
+import Link from "@/components/Link";
 import { getDictionary } from "@/i18n/dictionary";
 import type { PrayerDay } from "@/lib/prayer";
 import { nextPrayer, PRAYERS } from "@/lib/prayer-next";

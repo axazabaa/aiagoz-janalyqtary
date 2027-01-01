@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import Link from "@/components/Link";
 import { PlaceForm } from "@/components/desk/PlaceForm";
 import { Saved } from "@/components/desk/Saved";
 import { canManageDirectory } from "@/server/auth/permissions";

@@ -3,11 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
+import type { Decision } from "@/lib/post-flow";
 import { assertCan, isEditor } from "@/server/auth/permissions";
 import { requireUser } from "@/server/auth/session";
 import { deleteLetter, setLetterDone } from "@/server/letters";
 import { confirmOrder, declineOrder, hasMoneyInPlay, type OrderResult, refundOrder } from "@/server/payments/orders";
-import { type Decision, decide, removeSamples, setReaderBlocked } from "@/server/posts/posts";
+import { decide, removeSamples, setReaderBlocked } from "@/server/posts/posts";
 import { forgetReader } from "@/server/reader/account";
 import { kaspiLinkInput, listPrices, saveSettings } from "@/server/settings";
 import type { FormState } from "./actions";

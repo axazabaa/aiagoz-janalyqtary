@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { getDictionary } from "@/i18n/dictionary";
 import type { Locale } from "@/lib/time";
 import { pickAd } from "@/server/ads";

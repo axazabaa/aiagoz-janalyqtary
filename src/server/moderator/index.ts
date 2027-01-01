@@ -2,21 +2,13 @@ import { and, asc, desc, eq, gt, inArray, ne, or, sql } from "drizzle-orm";
 import { findPostRubric } from "@/lib/post-rubrics";
 import { getDb } from "../db/client";
 import { type Post, type PostStatus, postChecks, postMessages, postPhotos, posts } from "../db/schema-posts";
-import { afterApproval, isFree, lockPost, pause } from "../posts/flow";
+import { lockPost } from "../posts/flow";
 import { getSettings } from "../settings";
 import { aiReady, reviewByClaude } from "./claude";
+import { handOver, outcome } from "./outcome";
 import { type Draft, type Patch, replyByRules, type Reply, type Review, reviewByRules } from "./rules";
 
 const REPEAT_DAYS = 30;
-
-const CLOSING = {
-  ok: { kk: "Жазбаңыз дайын. Енді мерзімін таңдап, төлеңіз.", ru: "Объявление готово. Выберите срок и оплатите." },
-  published: { kk: "Жазбаңыз тексеруден өтіп, сайтқа шықты.", ru: "Объявление проверено и уже на сайте." },
-  waiting: { kk: "Ескертуім жоқ. Енді редактор мақұлдайды, содан кейін төлеуге болады.", ru: "Замечаний нет. Теперь одобрит редактор, и можно будет оплатить." },
-  /** Платить не за что: раздел бесплатный или время уже оплачено. */
-  waitingPaid: { kk: "Ескертуім жоқ. Редактор мақұлдаған соң жазба бірден шығады.", ru: "Замечаний нет. Объявление выйдет сразу, как только его одобрит редактор." },
-  editor: { kk: "Жазбаңызды редактор қарайды. Жауабы осында шығады.", ru: "Объявление посмотрит редактор. Ответ появится здесь." },
-};
 
 const STRICTNESS = { ok: 0, fix: 1, editor: 2 } as const;
 const stricter = (a: Review["verdict"], b: Review["verdict"]) => (STRICTNESS[a] >= STRICTNESS[b] ? a : b);
@@ -81,13 +73,7 @@ export async function moderate(postId: string, message?: string): Promise<PostSt
   let tokens: { input: number; output: number } | null = null;
 
   if (reply?.escalate) {
-    review = {
-      verdict: "editor",
-      items: [
-        ...review.items.map((item) => (item.level === "fix" ? { ...item, level: "editor" as const } : item)),
-        { id: "talk", level: "editor", kk: "Автор мен модератор келісе алмады, хат алмасуды оқыңыз.", ru: "Автор и модератор не договорились, прочитайте переписку." },
-      ],
-    };
+    review = handOver(review);
   } else if (review.verdict !== "fix" && aiReady()) {
     const ai = await reviewByClaude(current, photos, history);
     if (ai) {
@@ -120,37 +106,10 @@ export async function moderate(postId: string, message?: string): Promise<PostSt
     // Пока шла проверка, автор исправил текст или решил редактор: этот вывод уже не о том объявлении.
     if (locked.updatedAt.getTime() !== current.updatedAt.getTime()) return locked.status;
 
-    const kept = pause(locked);
-    const next =
-      review.verdict === "fix"
-        ? { ...kept, status: "needs_author" as const }
-        : auto
-          ? { ...kept, ...afterApproval({ ...locked, leftSeconds: kept.leftSeconds }) }
-          : { ...kept, status: "in_review" as const };
+    const { next, say } = outcome(locked, review, reply, { auto, withEditor });
     await tx.update(posts).set({ ...next, updatedAt: new Date() }).where(eq(posts.id, postId));
     await tx.insert(postChecks).values({ postId, engine, verdict: review.verdict, items: review.items, note, tokens });
-
-    const blocking = review.items.filter((item) => item.level === "fix");
-    const closing =
-      review.verdict === "fix"
-        ? { kk: blocking.map((item) => item.kk).join(" "), ru: blocking.map((item) => item.ru).join(" ") }
-        : review.verdict === "editor" || (withEditor && !auto)
-          ? CLOSING.editor
-          : next.status === "published"
-            ? CLOSING.published
-            : auto
-              ? CLOSING.ok
-              : kept.leftSeconds > 0 || isFree(locked.rubric)
-                ? CLOSING.waitingPaid
-                : CLOSING.waiting;
-    // Когда замечание то же самое, что и ответ, повторять его не нужно.
-    const lead = reply && reply.kk !== closing.kk ? reply : null;
-    await tx.insert(postMessages).values({
-      postId,
-      sender: "moderator",
-      textKk: [lead?.kk, reply?.escalate ? "" : closing.kk].filter(Boolean).join(" "),
-      textRu: [lead?.ru, reply?.escalate ? "" : closing.ru].filter(Boolean).join(" "),
-    });
+    await tx.insert(postMessages).values({ postId, sender: "moderator", textKk: say.kk, textRu: say.ru });
     return next.status;
   });
 }

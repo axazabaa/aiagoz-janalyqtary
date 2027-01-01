@@ -1,3 +1,5 @@
+import { DEMO_POST_TEXT } from "@/demo/text";
+import { DEMO } from "@/lib/demo";
 import type { Locale } from "@/lib/time";
 
 const kk = {
@@ -347,7 +349,7 @@ const ru: PostText = {
   uploadWait: "Подождите, пока загрузится фото.",
   editNote: "Изменённое объявление проверим заново. Оплаченное время сохранится.",
   editLive: "Пока идёт проверка, на сайте его не будет.",
-  steps: ["Пишете", "Модератор проверяет", "Оплачиваете", "Выходит на сайте"],
+  steps: ["Пишете", "Модератор проверяет", "Платите", "Выходит на сайте"],
   stepsFree: ["Пишете", "Модератор проверяет", "Выходит на сайте"],
 
   myPosts: "Мои объявления",
@@ -458,7 +460,9 @@ const ru: PostText = {
   ],
 };
 
-export const getPostText = (locale: Locale): PostText => (locale === "ru" ? ru : kk);
+const TEXTS: Record<Locale, PostText> = DEMO ? { kk: { ...kk, ...DEMO_POST_TEXT.kk }, ru: { ...ru, ...DEMO_POST_TEXT.ru } } : { kk, ru };
+
+export const getPostText = (locale: Locale): PostText => TEXTS[locale];
 
 export function timeLeft(expiresAt: Date, now: Date, t: PostText): string {
   const hours = Math.floor((expiresAt.getTime() - now.getTime()) / 3_600_000);

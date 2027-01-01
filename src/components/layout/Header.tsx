@@ -1,9 +1,11 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Logo } from "@/components/brand/Logo";
 import { Wave } from "@/components/brand/Wave";
+import { TodayDemo } from "@/demo/City";
 import { getDictionary } from "@/i18n/dictionary";
 import { getPostText } from "@/i18n/posts";
+import { DEMO } from "@/lib/demo";
 import { formatDay, formatToday, type Locale } from "@/lib/time";
 import { getIssues, getRubrics } from "@/server/queries";
 import { NavBar } from "./NavBar";
@@ -27,7 +29,7 @@ export async function Header({ locale, variant }: { locale: Locale; variant: "ho
         >
           {home && (
             <div className="hidden w-full max-w-60 justify-self-start pt-3 lg:block">
-              <p className="text-[0.9375rem] font-semibold text-soft first-letter:uppercase">{formatToday(new Date(), locale)}</p>
+              <p className="text-[0.9375rem] font-semibold text-soft first-letter:uppercase">{DEMO ? <TodayDemo locale={locale} builtAt={Date.now()} /> : formatToday(new Date(), locale)}</p>
               <p className="mt-2 font-serif text-[1.1875rem] leading-snug font-bold text-kok">{d.tagline}</p>
             </div>
           )}

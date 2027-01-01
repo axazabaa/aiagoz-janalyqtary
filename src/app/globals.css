@@ -45,6 +45,10 @@
   .on-blue :focus-visible {
     outline-color: #fff;
   }
+  /* Показательная версия: src/demo/wait.ts */
+  [data-wait] main {
+    visibility: hidden;
+  }
   ::selection {
     background: var(--color-aspan-deep);
   }

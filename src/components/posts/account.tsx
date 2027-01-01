@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { forgetMeAction, letterAction, loginAction, payAction, removePostAction, replyAction, type SiteFormState } from "@/app/(site)/[locale]/actions";
+import Link from "@/components/Link";
 import { getPostText } from "@/i18n/posts";
+import { DEMO } from "@/lib/demo";
 import { formatPhone } from "@/lib/phone";
 import type { Locale } from "@/lib/time";
 import { SubmitButton } from "./bits";
@@ -47,7 +48,7 @@ export function LoginForm({ locale, next }: { locale: Locale; next: string }) {
         <>
           <div>
             <label htmlFor="phone" className="mb-1.5 block font-bold">{t.phone}</label>
-            <input id="phone" name="phone" type="tel" autoComplete="tel" required defaultValue={state?.values?.phone ?? ""} placeholder="8 701 123 45 67" aria-describedby="phone-hint" className="field text-xl" />
+            <input id="phone" name="phone" type="tel" autoComplete="tel" required defaultValue={state?.values?.phone ?? (DEMO ? "8 700 000 00 00" : "")} placeholder="8 701 123 45 67" aria-describedby="phone-hint" className="field text-xl" />
             <p id="phone-hint" className="mt-1 text-[0.9375rem] text-soft">{t.phoneHint}</p>
             <Alert text={state?.errors?.phone} />
           </div>

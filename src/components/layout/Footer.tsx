@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Logo } from "@/components/brand/Logo";
 import { CONTACT, getDictionary } from "@/i18n/dictionary";
 import { getPostText } from "@/i18n/posts";

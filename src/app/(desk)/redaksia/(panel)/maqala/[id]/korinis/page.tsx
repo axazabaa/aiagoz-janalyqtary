@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import Link from "@/components/Link";
 import { ArticleView } from "@/components/news/ArticleView";
 import { isUuid } from "@/lib/ids";
 import { getPreview } from "@/server/articles";

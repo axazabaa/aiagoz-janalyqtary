@@ -2,6 +2,19 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
 
+/**
+ * Показательная версия: готовые страницы для GitHub Pages, сервера у них нет. Собирает её npm run demo.
+ * Действия читателя и редактора подменяются на такие же, но в браузере (папка src/demo).
+ */
+const isDemo = process.env.NEXT_PUBLIC_DEMO === "1";
+const demoAlias = {
+  "@/components/Link": "./src/demo/Link.tsx",
+  "@/app/(site)/[locale]/actions": "./src/demo/site-actions.ts",
+  "@/app/(desk)/redaksia/post-actions": "./src/demo/desk-actions.ts",
+};
+/** В обычной сборке всё наоборот: вместо показательных частей стоят пустышки. */
+const siteAlias = Object.fromEntries(["Bar", "Cabinet", "City", "Desk", "Feed", "Search", "search-index", "text", "wait"].map((name) => [`@/demo/${name}`, "./src/demo/off.ts"]));
+
 const csp = [
   "default-src 'self'",
   // Next.js вставляет небольшие встроенные скрипты для гидратации.
@@ -17,13 +30,17 @@ const csp = [
 ].join("; ");
 
 const config: NextConfig = {
-  turbopack: { root: import.meta.dirname },
+  env: { NEXT_PUBLIC_DEMO: isDemo ? "1" : "", NEXT_PUBLIC_BASE: isDemo ? (process.env.NEXT_PUBLIC_BASE ?? "") : "" },
+  ...(isDemo ? { basePath: process.env.NEXT_PUBLIC_BASE } : {}),
+  turbopack: { root: import.meta.dirname, resolveAlias: isDemo ? demoAlias : siteAlias },
   serverExternalPackages: ["@electric-sql/pglite", "postgres", "sharp"],
   poweredByHeader: false,
   agentRules: false,
   experimental: { serverActions: { bodySizeLimit: "9mb" }, agentUpgrade: false },
   // Имя файла уникально и содержимое под ним не меняется, поэтому уменьшенные копии храним месяц.
-  images: { localPatterns: [{ pathname: "/media/**" }, { pathname: "/brand/**" }], minimumCacheTTL: 2_592_000 },
+  images: isDemo
+    ? { loader: "custom", loaderFile: "./src/demo/image-loader.ts", deviceSizes: [768, 1280], imageSizes: [256, 384] }
+    : { localPatterns: [{ pathname: "/media/**" }, { pathname: "/brand/**" }], minimumCacheTTL: 2_592_000 },
   async redirects() {
     return [{ source: "/", destination: "/kk", permanent: false }];
   },

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import Link from "@/components/Link";
 import { VisitChart } from "@/components/desk/VisitChart";
 import { isEditor } from "@/server/auth/permissions";
 import { requireUser } from "@/server/auth/session";

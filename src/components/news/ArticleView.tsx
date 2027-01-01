@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
+import Link from "@/components/Link";
 import { getDictionary } from "@/i18n/dictionary";
 import { readingMinutes } from "@/lib/richtext";
 import { dayOf, formatDay, type Locale } from "@/lib/time";

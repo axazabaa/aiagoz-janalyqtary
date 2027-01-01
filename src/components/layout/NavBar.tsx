@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import Link from "@/components/Link";
 import { Logo } from "@/components/brand/Logo";
 import type { Locale } from "@/lib/time";
 import type { NavItem } from "./nav";

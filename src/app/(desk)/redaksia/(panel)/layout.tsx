@@ -1,9 +1,13 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOutAction } from "@/app/(desk)/redaksia/actions";
+import Link from "@/components/Link";
 import { Logo } from "@/components/brand/Logo";
 import { DeskNav } from "@/components/desk/DeskNav";
 import { ROLE_NAMES } from "@/components/desk/labels";
+import { DemoBar } from "@/demo/Bar";
+import { NavDemo } from "@/demo/Desk";
+import { WAIT } from "@/demo/wait";
+import { DEMO } from "@/lib/demo";
 import { canManageStaff, isEditor } from "@/server/auth/permissions";
 import { requireUser } from "@/server/auth/session";
 import { countOpenLetters } from "@/server/letters";
@@ -31,6 +35,8 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   ];
   return (
     <>
+      {DEMO && <script dangerouslySetInnerHTML={{ __html: WAIT }} />}
+      {DEMO && <DemoBar place="desk" />}
       <header className="on-blue bg-kok text-white">
         <div className="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-1 pt-2.5">
           <Link href="/kk" aria-label="Сайтты ашу">
@@ -41,7 +47,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
             <button type="submit" className="min-h-11 font-bold underline-offset-4 hover:underline">Шығу</button>
           </form>
         </div>
-        <div className="wrap pb-2.5"><DeskNav items={items} /></div>
+        <div className="wrap pb-2.5">{DEMO ? <NavDemo items={items} /> : <DeskNav items={items} />}</div>
       </header>
       <main className="wrap py-8">{children}</main>
     </>

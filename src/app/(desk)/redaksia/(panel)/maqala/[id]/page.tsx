@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { setStatusAction } from "@/app/(desk)/redaksia/actions";
+import Link from "@/components/Link";
 import { ArticleForm } from "@/components/desk/ArticleForm";
 import { Submit } from "@/components/desk/fields";
 import { Saved } from "@/components/desk/Saved";

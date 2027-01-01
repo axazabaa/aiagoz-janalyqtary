@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import Link from "@/components/Link";
 import { Logo } from "@/components/brand/Logo";
 import { SignInForm } from "@/components/desk/SignInForm";
 import { getUser } from "@/server/auth/session";

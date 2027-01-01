@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import Link from "@/components/Link";
 import { PAGER } from "@/components/desk/labels";
 import { Pager, pageFrom } from "@/components/news/Pager";
 import { formatMoment } from "@/lib/time";

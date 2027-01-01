@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { DeskSearch } from "@/components/desk/DeskSearch";
 import { PAGER } from "@/components/desk/labels";
 import { Pager, pageFrom } from "@/components/news/Pager";

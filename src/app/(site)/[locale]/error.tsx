@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import Link from "@/components/Link";
 import { getDictionary } from "@/i18n/dictionary";
 
 /** Сбой на странице. Шапка тоже могла не загрузиться, поэтому здесь есть своя ссылка на главную. */

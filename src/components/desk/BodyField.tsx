@@ -2,6 +2,7 @@
 
 import { type ChangeEvent, type KeyboardEvent, useRef, useState } from "react";
 import { type FormState, uploadPhotoAction } from "@/app/(desk)/redaksia/actions";
+import { asset } from "@/lib/demo";
 import { Field } from "./fields";
 
 const WORDS = {
@@ -119,7 +120,7 @@ export function BodyField({ name, label, lang, state, initial, rows, required, h
         <div className="mb-3 space-y-3 bg-aspan p-4">
           {loaded.map((photo, i) => (
             <div key={photo.path} className="grid grid-cols-[6rem_1fr] items-center gap-3">
-              <img src={photo.path} alt="" className="aspect-[4/3] w-full rounded-sm object-cover" />
+              <img src={asset(photo.path)} alt="" className="aspect-[4/3] w-full rounded-sm object-cover" />
               <div className="grid gap-2 sm:grid-cols-2">
                 <input aria-label={`${w.caption} ${i + 1}`} placeholder={w.caption} value={photo.caption} maxLength={200} onKeyDown={noSubmit} onChange={(event) => edit(photo.path, { caption: event.target.value })} className="field" />
                 <input aria-label={`${w.author} ${i + 1}`} placeholder={w.author} value={photo.author} maxLength={100} onKeyDown={noSubmit} onChange={(event) => edit(photo.path, { author: event.target.value })} className="field" />

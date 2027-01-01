@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Link from "@/components/Link";
 import { getDictionary } from "@/i18n/dictionary";
 
 export default function NotFound() {

@@ -1,4 +1,6 @@
 import { and, asc, count, desc, eq, gt, ilike, inArray, isNotNull, isNull, lt, or, type SQL, sql } from "drizzle-orm";
+import { type PostCard, toCard } from "@/lib/post-card";
+import type { Decision } from "@/lib/post-flow";
 import { findPostRubric, type PostRubricSlug } from "@/lib/post-rubrics";
 import { type Actor, assertCan, isEditor } from "../auth/permissions";
 import { getDb } from "../db/client";
@@ -6,29 +8,10 @@ import { auditLog } from "../db/schema";
 import { orders, type Post, type PostPhoto, postChecks, postMessages, postPhotos, postReports, posts, type Reader, readers, uploads } from "../db/schema-posts";
 import { removeMedia } from "../media";
 import { moderate } from "../moderator";
-import { afterApproval, isFree, isLive, lockPost, pause, type Tx } from "./flow";
+import { afterDecision, isFree, isLive, lockPost, pause, type Tx } from "./flow";
 import type { PostInput } from "./validation";
 
 export const POSTS_PER_DAY = 10;
-
-export type PostCard = {
-  number: number;
-  rubric: string;
-  title: string;
-  text: string;
-  price: number | null;
-  priceNote: string | null;
-  place: string | null;
-  contactName: string;
-  hasPhone: boolean;
-  sourceUrl: string | null;
-  video: string | null;
-  photos: { path: string; credit: string | null }[];
-  publishedAt: Date;
-  expiresAt: Date;
-  views: number;
-  isSample: boolean;
-};
 
 const live = () => and(eq(posts.status, "published"), gt(posts.expiresAt, new Date()));
 
@@ -41,26 +24,6 @@ async function photosOf(ids: string[]): Promise<Map<string, PostPhoto[]>> {
   }
   return map;
 }
-
-/** Наружу уходит только это: телефон отдаёт отдельный запрос по нажатию кнопки. */
-const toCard = (post: Post, photos: PostPhoto[] = []): PostCard => ({
-  number: post.number,
-  rubric: post.rubric,
-  title: post.title,
-  text: post.text,
-  price: post.price,
-  priceNote: post.priceNote,
-  place: post.place,
-  contactName: post.contactName,
-  hasPhone: Boolean(post.contactPhone),
-  sourceUrl: post.sourceUrl,
-  video: post.video,
-  photos: photos.map(({ path, credit }) => ({ path, credit })),
-  publishedAt: post.publishedAt ?? post.createdAt,
-  expiresAt: post.expiresAt ?? post.createdAt,
-  views: post.views,
-  isSample: post.isSample,
-});
 
 export type PostFilter = { rubric?: PostRubricSlug; query?: string; limit?: number; offset?: number };
 
@@ -329,7 +292,6 @@ export async function getPostForDesk(actor: Actor, number: number) {
   return { ...row, photos: photos.get(row.post.id) ?? [], messages, checks, reports, orders: bills };
 }
 
-export type Decision = "approve" | "ask" | "reject" | "remove" | "reply";
 /** stale – пока редактор читал, объявление изменилось; gone – автор снял его сам. */
 export type DecisionResult = "done" | "stale" | "gone";
 
@@ -357,27 +319,11 @@ export async function decide(actor: Actor, number: number, decision: Decision, m
       return "done";
     }
 
-    const kept = pause(post, now);
-    let change: Partial<Post> = {};
-    let said: { kk: string; ru: string } | null = null;
-    if (decision === "approve") {
-      if (!isLive(post, now) && post.status !== "awaiting_payment") {
-        change = { ...kept, ...afterApproval({ ...post, leftSeconds: kept.leftSeconds }, now), removedBy: null };
-        said =
-          change.status === "published"
-            ? { kk: "Редактор мақұлдады, жазбаңыз сайтта тұр.", ru: "Редактор одобрил, объявление на сайте." }
-            : { kk: "Редактор мақұлдады. Енді мерзімін таңдап, төлеңіз.", ru: "Редактор одобрил. Выберите срок и оплатите." };
-      }
-    } else if (decision === "ask") {
-      change = { ...kept, status: "needs_author", removedBy: null, rejectReason: null };
-    } else {
-      change = { ...kept, status: decision === "reject" ? "rejected" : "removed", removedBy: decision === "remove" ? "editor" : null, rejectReason: message || null };
-    }
-
+    const { change, say } = afterDecision(post, decision, message, now);
     await tx.update(posts).set({ ...change, askedAt: null, updatedAt: now }).where(eq(posts.id, post.id));
     await tx.update(postReports).set({ resolvedAt: now }).where(and(eq(postReports.postId, post.id), isNull(postReports.resolvedAt)));
     if (message) await tx.insert(postMessages).values({ postId: post.id, sender: "editor", textKk: message });
-    if (said) await tx.insert(postMessages).values({ postId: post.id, sender: "moderator", textKk: said.kk, textRu: said.ru });
+    if (say) await tx.insert(postMessages).values({ postId: post.id, sender: "moderator", textKk: say.kk, textRu: say.ru });
     await log();
     return "done";
   });

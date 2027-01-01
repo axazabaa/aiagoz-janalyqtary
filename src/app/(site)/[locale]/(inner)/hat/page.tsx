@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LetterForm } from "@/components/posts/account";
+import { LetterDemo } from "@/demo/City";
 import { CONTACT, getDictionary } from "@/i18n/dictionary";
 import { getPostText } from "@/i18n/posts";
+import { DEMO } from "@/lib/demo";
 import { isLocale } from "@/lib/time";
 import { pageMeta } from "@/server/meta";
 
@@ -27,7 +29,7 @@ export default async function LetterPage({ params, searchParams }: Props) {
       <div>
         <h1 className="head text-[clamp(2.125rem,1.4rem+3vw,3.25rem)]">{t.letterTitle}</h1>
         <p className="mt-2 mb-7 max-w-[52ch] text-lg text-soft">{t.letterLead}</p>
-        <LetterForm locale={locale} kind={kind} />
+        {DEMO ? <LetterDemo locale={locale} /> : <LetterForm locale={locale} kind={kind} />}
       </div>
       <address className="space-y-1 bg-aspan p-6 not-italic">
         <h2 className="mb-2 text-lg font-bold">{d.contacts}</h2>

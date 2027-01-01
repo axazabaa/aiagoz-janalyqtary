@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
+import Link from "@/components/Link";
 import { OpenPlaces } from "@/components/city/OpenPlaces";
 import { PrayerStrip } from "@/components/city/PrayerStrip";
 import { Header } from "@/components/layout/Header";
@@ -10,8 +10,11 @@ import { AdSlot } from "@/components/news/AdSlot";
 import { Folio } from "@/components/news/Folio";
 import { articleHref, LeadStory, StoryBrief, StoryCard, StoryRow } from "@/components/news/Story";
 import { PostGrid } from "@/components/posts/PostCard";
+import { PlacesDemo, PrayerDemo } from "@/demo/City";
+import { LatestDemo } from "@/demo/Feed";
 import { CONTACT, getDictionary } from "@/i18n/dictionary";
 import { getPostText } from "@/i18n/posts";
+import { DEMO } from "@/lib/demo";
 import { getPrayerDay } from "@/lib/prayer";
 import { parseBody } from "@/lib/richtext";
 import { addDays, formatDay, isLocale, localNow } from "@/lib/time";
@@ -112,7 +115,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
         {today && (
           <div className="wrap mt-12">
-            <PrayerStrip locale={locale} today={today} tomorrow={getPrayerDay(addDays(date, 1))} renderedAt={now.getTime()} link />
+            {DEMO ? <PrayerDemo locale={locale} builtAt={now.getTime()} /> : <PrayerStrip locale={locale} today={today} tomorrow={getPrayerDay(addDays(date, 1))} renderedAt={now.getTime()} link />}
           </div>
         )}
 
@@ -122,7 +125,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <p className="max-w-[56ch] text-lg text-soft">{p.feedLead}</p>
             <Link href={`/${locale}/jazba-beru`} className="button bg-al! text-lg hover:bg-[#b80f17]!">{p.submit}</Link>
           </div>
-          {posts.length ? <PostGrid posts={posts} locale={locale} now={now} /> : <p className="text-lg">{p.empty}</p>}
+          {DEMO ? <LatestDemo samples={posts} locale={locale} /> : posts.length ? <PostGrid posts={posts} locale={locale} now={now} /> : <p className="text-lg">{p.empty}</p>}
         </section>
 
         {district && (
@@ -255,7 +258,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <section className="wrap mt-16 grid gap-x-12 gap-y-14 lg:grid-cols-[3fr_2fr]">
           <div>
             <Folio title={d.directory} href={`/${locale}/anyqtamalyq`} aside={<Link href={`/${locale}/anyqtamalyq`} className="underline-offset-4 hover:underline">{d.all}</Link>} />
-            <OpenPlaces places={places} locale={locale} now={localNow(now)} limit={6} />
+            {DEMO ? <PlacesDemo places={places} locale={locale} builtAt={now.getTime()} /> : <OpenPlaces places={places} locale={locale} now={localNow(now)} limit={6} />}
           </div>
           <div>
             <Folio title={d.issues} href={`/${locale}/nomir`} aside={<Link href={`/${locale}/nomir`} className="underline-offset-4 hover:underline">{d.all}</Link>} />

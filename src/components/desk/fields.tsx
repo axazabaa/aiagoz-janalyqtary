@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/app/(desk)/redaksia/actions";
+import { asset } from "@/lib/demo";
 
 type FieldProps = {
   name: string;
@@ -74,7 +75,7 @@ export function ImageField({ name, label, state, initial }: { name: string; labe
       <label htmlFor={`${name}File`} className="mb-1 block font-semibold">{label}</label>
       <input type="hidden" name={name} value={current} />
       {shown && (
-        <img src={shown} alt="" className="mb-3 max-h-56 rounded-sm bg-aspan object-contain" />
+        <img src={asset(shown)} alt="" className="mb-3 max-h-56 rounded-sm bg-aspan object-contain" />
       )}
       <input
         id={`${name}File`}

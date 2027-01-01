@@ -4,8 +4,8 @@ import { localNow } from "@/lib/time";
 import { type Actor, assertCan, isEditor } from "../auth/permissions";
 import { getDb } from "../db/client";
 import { auditLog } from "../db/schema";
-import { type Order, orders, type Post, paymentEvents, postMessages, postPrices, posts, type Reader } from "../db/schema-posts";
-import { isFree, isLive, lockPost, secondsLeft, type Tx } from "../posts/flow";
+import { type Order, orders, paymentEvents, postMessages, postPrices, posts, type Reader } from "../db/schema-posts";
+import { afterPayment, afterRefund, canPay, lockPost, type Tx } from "../posts/flow";
 import { getSettings } from "../settings";
 import { siteUrl } from "../site";
 import { BankError, checkHalyk, createHalykQr, halykConfig, halykTestMode, refundHalyk } from "./halyk";
@@ -16,9 +16,6 @@ const CHECK_EVERY = 3_000;
 
 /** Дата и случайный хвост: до 15 цифр, номер не повторяется даже в общей тестовой среде банка. */
 const newInvoice = () => localNow(new Date()).date.replace(/-/g, "").slice(2) + String(randomInt(0, 100_000_000)).padStart(8, "0");
-
-/** Оплатить можно одобренное объявление или продлить то, что уже показывали без изменений. В бесплатном разделе платить не за что. */
-export const canPay = (post: Pick<Post, "status" | "rubric">) => (post.status === "awaiting_payment" || post.status === "published") && !isFree(post.rubric);
 
 export class PayError extends Error {
   constructor(readonly reason: "state" | "term" | "bank" | "method") {
@@ -112,30 +109,16 @@ export async function settle(
     const now = new Date();
     await tx.insert(paymentEvents).values({ orderId, kind: `paid:${proof.kind}`, payload: proof.payload });
 
-    // Автор поправил текст, пока шёл платёж: время начисляем, оно включится после проверки.
-    const onCheck = post && (post.status === "needs_author" || post.status === "in_review");
-    // За снятое или отклонённое объявление время не начисляем, деньги нужно вернуть.
-    const usable = post && (canPay(post) || onCheck);
-    if (post && onCheck) {
-      await tx.update(posts).set({ leftSeconds: post.leftSeconds + order.hours * 3600 }).where(eq(posts.id, post.id));
-      await say(tx, post.id, "Төлем қабылданды. Жазба тексеруден өткен соң шығады.", "Оплата принята. Объявление выйдет после проверки.");
-    } else if (post && usable) {
-      const start = isLive(post, now) ? now.getTime() + secondsLeft(post, now) * 1000 : now.getTime();
-      await tx
-        .update(posts)
-        .set({
-          status: "published",
-          publishedAt: isLive(post, now) ? post.publishedAt : now,
-          expiresAt: new Date(start + order.hours * 3_600_000),
-          updatedAt: now,
-        })
-        .where(eq(posts.id, post.id));
-      await say(tx, post.id, "Төлем өтті, жазбаңыз сайтта тұр.", "Оплата прошла, объявление на сайте.");
+    // Размещать нечего: объявление сняли или отклонили, деньги нужно вернуть.
+    const placed = post && afterPayment(post, order.hours, now);
+    if (post && placed) {
+      await tx.update(posts).set(placed.change).where(eq(posts.id, post.id));
+      await say(tx, post.id, placed.say.kk, placed.say.ru);
     }
     const [updated] = await tx
       .update(orders)
       .set({
-        status: usable ? "paid" : "refund_due",
+        status: placed ? "paid" : "refund_due",
         paidAt: now,
         bankOperationId: proof.operationId ?? order.bankOperationId,
         confirmedBy: proof.actorId ?? null,
@@ -333,16 +316,8 @@ export async function refundOrder(actor: Actor, id: string): Promise<OrderResult
 
     const post = order.status === "paid" ? await lockPost(tx, order.postId) : null;
     if (post) {
-      const now = new Date();
-      const left = (isLive(post, now) ? secondsLeft(post, now) : post.leftSeconds) - order.hours * 3600;
-      if (isLive(post, now)) {
-        await tx
-          .update(posts)
-          .set(left > 0 ? { expiresAt: new Date(now.getTime() + left * 1000), updatedAt: now } : { status: "awaiting_payment", expiresAt: null, leftSeconds: 0, updatedAt: now })
-          .where(eq(posts.id, post.id));
-      } else if (post.leftSeconds > 0) {
-        await tx.update(posts).set({ leftSeconds: Math.max(0, left) }).where(eq(posts.id, post.id));
-      }
+      const change = afterRefund(post, order.hours);
+      if (Object.keys(change).length) await tx.update(posts).set(change).where(eq(posts.id, post.id));
     }
     await tx.update(orders).set({ status: "refunded" }).where(eq(orders.id, id));
     if (order.status === "paid") await say(tx, order.postId, "Ақшаңыз қайтарылды. Осы төлемнің мерзімі алынды.", "Деньги возвращены, оплаченный ими срок снят.");

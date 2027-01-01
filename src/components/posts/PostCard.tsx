@@ -1,9 +1,10 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { getPostText, timeLeft } from "@/i18n/posts";
+import type { PostCard as Card } from "@/lib/post-card";
+import { postLinks } from "@/lib/post-links";
 import { formatPrice, postRubricName } from "@/lib/post-rubrics";
 import type { Locale } from "@/lib/time";
-import type { PostCard as Card } from "@/server/posts/posts";
 
 export function PostCard({ post, locale, now }: { post: Card; locale: Locale; now: Date }) {
   const t = getPostText(locale);
@@ -11,7 +12,7 @@ export function PostCard({ post, locale, now }: { post: Card; locale: Locale; no
   const photo = post.photos[0];
   return (
     <article className="h-full">
-      <Link href={`/${locale}/jazbalar/${post.number}`} className="story flex h-full flex-col overflow-hidden rounded-md bg-white ring-1 ring-line transition-shadow hover:shadow-[0_8px_24px_rgb(26_47_120/0.16)]">
+      <Link href={postLinks(locale).open(post.number)} className="story flex h-full flex-col overflow-hidden rounded-md bg-white ring-1 ring-line transition-shadow hover:shadow-[0_8px_24px_rgb(26_47_120/0.16)]">
         {photo ? (
           <span className="relative block aspect-[4/3] bg-aspan">
             <Image src={photo.path} alt="" fill sizes="(min-width: 1024px) 290px, (min-width: 640px) 45vw, 100vw" className="object-cover" />

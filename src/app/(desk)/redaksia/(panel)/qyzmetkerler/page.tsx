@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import Link from "@/components/Link";
 import { Saved } from "@/components/desk/Saved";
 import { AddStaffForm, StaffRow } from "@/components/desk/StaffForms";
 import { canManageStaff } from "@/server/auth/permissions";

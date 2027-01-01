@@ -1,6 +1,6 @@
 import type { PostText } from "@/i18n/posts";
+import { isLive } from "@/lib/post-flow";
 import type { Post } from "@/server/db/schema-posts";
-import { isLive } from "@/server/posts/flow";
 
 const TONE = {
   needs_author: "bg-al text-white",
