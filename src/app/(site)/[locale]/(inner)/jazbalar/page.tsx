@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Pager, pageFrom } from "@/components/news/Pager";
 import { PostGrid } from "@/components/posts/PostCard";
 import { getDictionary } from "@/i18n/dictionary";
 import { getPostText } from "@/i18n/posts";
 import { findPostRubric, POST_RUBRICS } from "@/lib/post-rubrics";
 import { isLocale } from "@/lib/time";
+import { pageMeta } from "@/server/meta";
 import { listLivePosts } from "@/server/posts/posts";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -14,7 +16,9 @@ const PAGE = 24;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return isLocale(locale) ? { title: getPostText(locale).feedTitle } : {};
+  if (!isLocale(locale)) return {};
+  const t = getPostText(locale);
+  return pageMeta(locale, "/jazbalar", { title: t.feedTitle, description: t.feedLead });
 }
 
 export default async function PostsPage({ params, searchParams }: Props) {
@@ -24,11 +28,11 @@ export default async function PostsPage({ params, searchParams }: Props) {
   const query = await searchParams;
   const rubric = findPostRubric(String(query.aidar ?? ""))?.slug;
   const q = String(query.q ?? "").trim().slice(0, 60);
-  const page = Math.min(Math.max(Number(query.bet) || 1, 1), 4);
-  const posts = await listLivePosts({ rubric, query: q, limit: PAGE * page + 1 });
+  const page = pageFrom(query.bet);
+  const posts = await listLivePosts({ rubric, query: q, limit: PAGE + 1, offset: (page - 1) * PAGE });
   const base = `/${locale}/jazbalar`;
-  const link = (values: Record<string, string | number | undefined>) => {
-    const search = new URLSearchParams(Object.entries(values).filter(([, value]) => value).map(([key, value]) => [key, String(value)]));
+  const link = (values: Record<string, string | undefined>) => {
+    const search = new URLSearchParams(Object.entries(values).filter((entry): entry is [string, string] => Boolean(entry[1])));
     return search.size ? `${base}?${search}` : base;
   };
   const chip = "flex min-h-11 items-center rounded-full px-4 font-semibold ring-1 ring-line ring-inset hover:bg-aspan aria-[current=page]:bg-kok aria-[current=page]:text-white";
@@ -40,7 +44,7 @@ export default async function PostsPage({ params, searchParams }: Props) {
           <h1 className="head text-[clamp(2.125rem,1.4rem+3vw,3.25rem)]">{t.feedTitle}</h1>
           <p className="mt-2 max-w-[56ch] text-lg text-soft">{t.feedLead}</p>
         </div>
-        <Link href={`/${locale}/jazba-beru`} className="button text-lg">{t.submit}</Link>
+        <Link href={`/${locale}/jazba-beru${rubric ? `?aidar=${rubric}` : ""}`} className="button text-lg">{t.submit}</Link>
       </div>
       <nav aria-label={t.rubric} className="mt-7 flex flex-wrap gap-2">
         <Link href={link({ q })} aria-current={rubric ? undefined : "page"} className={chip}>{t.all}</Link>
@@ -54,8 +58,8 @@ export default async function PostsPage({ params, searchParams }: Props) {
         <button type="submit" className="button button-quiet">{t.find}</button>
       </form>
       <div className="mt-8">
-        {posts.length ? <PostGrid posts={posts.slice(0, PAGE * page)} locale={locale} now={new Date()} /> : <p className="text-lg">{t.empty}</p>}
-        {posts.length > PAGE * page && <Link href={link({ aidar: rubric, q, bet: page + 1 })} scroll={false} className="button button-quiet mt-8">{getDictionary(locale).more}</Link>}
+        {posts.length ? <PostGrid posts={posts.slice(0, PAGE)} locale={locale} now={new Date()} /> : <p className="text-lg">{q ? t.searchEmpty(q) : t.empty}</p>}
+        <Pager page={page} hasNext={posts.length > PAGE} path={base} query={{ aidar: rubric, q }} labels={getDictionary(locale).pager} />
       </div>
     </>
   );

@@ -26,7 +26,7 @@ export default async function SettingsPage({ searchParams }: Props) {
   ];
   return (
     <>
-      <Saved show={(await searchParams).saqtaldy === "1"} />
+      <Saved code={(await searchParams).saqtaldy} />
       <h1 className="head text-[2.25rem]">Баптау</h1>
       <div className="mt-5 grid items-start gap-8 lg:grid-cols-[1fr_24rem]">
         <SettingsForm

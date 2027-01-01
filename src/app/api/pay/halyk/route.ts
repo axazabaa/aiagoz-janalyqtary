@@ -3,15 +3,19 @@ import { onBankNotice } from "@/server/payments/orders";
 
 export const dynamic = "force-dynamic";
 
+const MAX_BODY = 20_000;
+
 /**
  * Сюда Halyk ePay присылает уведомление (postLink). Содержимому не верим:
  * оно лишь подсказывает, о каком счёте спросить банк напрямую.
  */
 export async function POST(request: Request) {
-  const text = (await request.text()).slice(0, 20_000);
+  if (Number(request.headers.get("content-length")) > MAX_BODY) return Response.json({ ok: false }, { status: 413 });
+  const text = (await request.text()).slice(0, MAX_BODY);
   let payload: Record<string, unknown> = {};
   try {
-    payload = JSON.parse(text) as Record<string, unknown>;
+    const parsed: unknown = JSON.parse(text);
+    if (parsed && typeof parsed === "object") payload = parsed as Record<string, unknown>;
   } catch {
     payload = Object.fromEntries(new URLSearchParams(text));
   }

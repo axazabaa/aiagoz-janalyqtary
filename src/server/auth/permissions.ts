@@ -4,7 +4,7 @@ import type { Article, Role } from "../db/schema";
  * Все права редакции в одном месте.
  *  author – пишет свои материалы, пока они не опубликованы;
  *  editor – правит и публикует всё, ведёт справочник и рекламу;
- *  admin  – то же, что editor (управление пользователями – через консоль).
+ *  admin  – то же, что editor, и ещё сотрудники с журналом действий.
  */
 export type Actor = { id: string; role: Role };
 type Ownership = Pick<Article, "createdBy" | "status">;
@@ -14,6 +14,7 @@ export const isEditor = (actor: Actor) => actor.role === "admin" || actor.role =
 export const canPublish = isEditor;
 export const canManageDirectory = isEditor;
 export const canManageAds = isEditor;
+export const canManageStaff = (actor: Actor) => actor.role === "admin";
 
 export function canEditArticle(actor: Actor, article: Ownership): boolean {
   if (isEditor(actor)) return true;

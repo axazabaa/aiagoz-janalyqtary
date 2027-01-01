@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { Locale } from "@/lib/time";
@@ -35,10 +35,3 @@ export async function closeSession(): Promise<void> {
   if (token) await endSession(token);
   jar.delete(COOKIE);
 }
-
-export const clientIp = async (): Promise<string> =>
-  (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-
-/** Возврат после входа – только на страницы этого же сайта. */
-export const safeNext = (value: unknown, fallback: string): string =>
-  typeof value === "string" && /^\/(kk|ru)(\/[\w./-]*)?(\?[\w=&%-]*)?$/.test(value) ? value : fallback;

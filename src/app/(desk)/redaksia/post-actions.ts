@@ -2,34 +2,52 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { isUuid } from "@/lib/ids";
+import { assertCan, isEditor } from "@/server/auth/permissions";
 import { requireUser } from "@/server/auth/session";
-import { setLetterDone } from "@/server/letters";
-import { confirmOrder, declineOrder, refundOrder } from "@/server/payments/orders";
+import { deleteLetter, setLetterDone } from "@/server/letters";
+import { confirmOrder, declineOrder, hasMoneyInPlay, type OrderResult, refundOrder } from "@/server/payments/orders";
 import { type Decision, decide, removeSamples, setReaderBlocked } from "@/server/posts/posts";
+import { forgetReader } from "@/server/reader/account";
 import { kaspiLinkInput, listPrices, saveSettings } from "@/server/settings";
 import type { FormState } from "./actions";
 
-const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const DECISIONS: Decision[] = ["approve", "ask", "reject", "remove"];
+const DECISIONS: Decision[] = ["approve", "ask", "reject", "remove", "reply"];
+const numberFrom = (form: FormData, name: string): number | null => {
+  const value = Number(form.get(name));
+  return Number.isInteger(value) && value > 0 && value < 2_000_000_000 ? value : null;
+};
 
 export async function decideAction(_state: FormState, form: FormData): Promise<FormState> {
   const user = await requireUser();
-  const number = Number(form.get("number"));
+  const number = numberFrom(form, "number");
   const decision = String(form.get("decision")) as Decision;
   const message = String(form.get("message") ?? "").trim().slice(0, 1000);
-  if (!Number.isInteger(number) || !DECISIONS.includes(decision)) return null;
+  if (!number || !DECISIONS.includes(decision)) return null;
   if (decision !== "approve" && !message) {
-    return { errors: { message: "Авторға не дұрыс емес екенін жазыңыз." } };
+    return { errors: { message: decision === "reply" ? "Жауабыңызды жазыңыз." : "Авторға не дұрыс емес екенін жазыңыз." } };
   }
-  await decide(user, number, decision, message);
-  redirect(`/redaksia/jazbalar/${number}?saqtaldy=1`);
+  const seen = Number(form.get("seen"));
+  const result = await decide(user, number, decision, message, Number.isFinite(seen) && seen > 0 ? seen : undefined);
+  redirect(`/redaksia/jazbalar/${number}?saqtaldy=${result === "done" ? "1" : result}`);
 }
 
 export async function blockReaderAction(form: FormData): Promise<void> {
   const user = await requireUser();
   const id = String(form.get("readerId"));
-  if (uuid.test(id)) await setReaderBlocked(user, id, form.get("blocked") === "1");
+  if (isUuid(id)) await setReaderBlocked(user, id, form.get("blocked") === "1");
   revalidatePath("/redaksia/jazbalar", "layout");
+}
+
+/** Читатель попросил стереть свои данные письмом или звонком. */
+export async function forgetReaderAction(form: FormData): Promise<void> {
+  const user = await requireUser();
+  assertCan(isEditor(user));
+  const id = String(form.get("readerId"));
+  if (!isUuid(id)) return;
+  if (await hasMoneyInPlay(id)) redirect("/redaksia/tolemder?saqtaldy=money");
+  await forgetReader(id, user.id);
+  redirect("/redaksia/jazbalar?kui=all&saqtaldy=1");
 }
 
 export async function removeSamplesAction(): Promise<void> {
@@ -40,19 +58,28 @@ export async function removeSamplesAction(): Promise<void> {
 export async function orderAction(form: FormData): Promise<void> {
   const user = await requireUser();
   const id = String(form.get("id"));
-  if (!uuid.test(id)) return;
+  if (!isUuid(id)) return;
   const action = String(form.get("action"));
-  let result = "1";
-  if (action === "confirm") await confirmOrder(user, id);
-  else if (action === "decline") await declineOrder(user, id);
-  else if (action === "refund" && (await refundOrder(user, id)) === "bank_error") result = "bank";
-  redirect(`/redaksia/tolemder?saqtaldy=${result}`);
+  const run: Record<string, (() => Promise<OrderResult>) | undefined> = {
+    confirm: () => confirmOrder(user, id),
+    decline: () => declineOrder(user, id),
+    refund: () => refundOrder(user, id),
+  };
+  const result = (await run[action]?.()) ?? "state";
+  redirect(`/redaksia/tolemder?saqtaldy=${result === "done" ? "1" : result}`);
 }
 
 export async function letterDoneAction(form: FormData): Promise<void> {
   const user = await requireUser();
-  const id = Number(form.get("id"));
-  if (Number.isInteger(id)) await setLetterDone(user, id, form.get("done") === "1");
+  const id = numberFrom(form, "id");
+  if (id) await setLetterDone(user, id, form.get("done") === "1");
+  revalidatePath("/redaksia/hattar");
+}
+
+export async function letterDeleteAction(form: FormData): Promise<void> {
+  const user = await requireUser();
+  const id = numberFrom(form, "id");
+  if (id) await deleteLetter(user, id);
   revalidatePath("/redaksia/hattar");
 }
 

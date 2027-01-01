@@ -5,13 +5,16 @@ import { notFound } from "next/navigation";
 import { getDictionary } from "@/i18n/dictionary";
 import { getPostText } from "@/i18n/posts";
 import { isLocale } from "@/lib/time";
+import { pageMeta } from "@/server/meta";
 import { listLivePosts } from "@/server/posts/posts";
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return isLocale(locale) ? { title: getPostText(locale).jerlesTitle } : {};
+  if (!isLocale(locale)) return {};
+  const t = getPostText(locale);
+  return pageMeta(locale, "/jerlester", { title: t.jerlesTitle, description: t.jerlesLead });
 }
 
 export default async function DiasporaPage({ params }: Props) {

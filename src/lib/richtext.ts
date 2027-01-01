@@ -8,9 +8,10 @@
  *   - Текст         – пункт списка
  *   | а | б |       – строка таблицы, первая строка – шапка
  *   **текст**       – выделение
+ *   [текст](https://…) – ссылка, только http(s) или своя страница /kk/…
  *   ![подпись | автор снимка](/media/…) – снимок; несколько строк подряд – галерея
  */
-export type Inline = { text: string; strong?: true };
+export type Inline = { text: string; strong?: true; href?: string };
 export type Block =
   | { type: "paragraph"; content: Inline[] }
   | { type: "heading"; text: string }
@@ -22,15 +23,17 @@ export type Block =
 /** Только свои файлы: чужой адрес в снимок не подставить. */
 const PHOTO = /^!\[([^\]]*)\]\((\/media\/[\w./-]+)\)$/;
 
+const LINK = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/(?:kk|ru)(?:\/[^\s)]*)?)\)$/;
+
 export function parseInline(text: string): Inline[] {
   return text
-    .split(/(\*\*[^*]+\*\*)/)
+    .split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^\s)]+\))/)
     .filter(Boolean)
-    .map((part) =>
-      part.startsWith("**") && part.endsWith("**") && part.length > 4
-        ? { text: part.slice(2, -2), strong: true as const }
-        : { text: part },
-    );
+    .map((part) => {
+      if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return { text: part.slice(2, -2), strong: true as const };
+      const link = LINK.exec(part);
+      return link?.[1] && link[2] ? { text: link[1], href: link[2] } : { text: part };
+    });
 }
 
 const cells = (line: string) =>

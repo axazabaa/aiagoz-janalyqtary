@@ -4,12 +4,15 @@ import { notFound } from "next/navigation";
 import { getDictionary } from "@/i18n/dictionary";
 import { isLocale } from "@/lib/time";
 import { listHistory } from "@/server/directory";
+import { pageMeta } from "@/server/meta";
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return isLocale(locale) ? { title: getDictionary(locale).history } : {};
+  if (!isLocale(locale)) return {};
+  const d = getDictionary(locale);
+  return pageMeta(locale, "/tarih", { title: d.history, description: d.historyLead });
 }
 
 export default async function HistoryPage({ params }: Props) {

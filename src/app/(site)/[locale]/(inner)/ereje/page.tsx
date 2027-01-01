@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPostText } from "@/i18n/posts";
 import { isLocale } from "@/lib/time";
+import { pageMeta } from "@/server/meta";
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return isLocale(locale) ? { title: getPostText(locale).rulesTitle } : {};
+  return isLocale(locale) ? pageMeta(locale, "/ereje", { title: getPostText(locale).rulesTitle }) : {};
 }
 
 export default async function RulesPage({ params }: Props) {

@@ -58,7 +58,7 @@ export async function Header({ locale, variant }: { locale: Locale; variant: "ho
                   src={issue.cover}
                   alt=""
                   width={92}
-                  height={128}
+                  height={133}
                   sizes="92px"
                   priority
                   className="w-23 rotate-3 bg-white shadow-[0_6px_18px_rgb(26_47_120/0.28)] transition-transform duration-200 group-hover:rotate-1"

@@ -2,18 +2,18 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { letterAction, loginAction, payAction, removePostAction, replyAction, type SiteFormState } from "@/app/(site)/[locale]/actions";
+import { forgetMeAction, letterAction, loginAction, payAction, removePostAction, replyAction, type SiteFormState } from "@/app/(site)/[locale]/actions";
 import { getPostText } from "@/i18n/posts";
 import { formatPhone } from "@/lib/phone";
 import type { Locale } from "@/lib/time";
 import { SubmitButton } from "./bits";
 
 const Alert = ({ text }: { text?: string }) => (text ? <p role="alert" className="font-semibold text-al">{text}</p> : null);
-type Action = (state: SiteFormState, form: FormData) => Promise<SiteFormState>;
+const LINK = "min-h-11 font-semibold text-kok underline underline-offset-4";
 
 export function LoginForm({ locale, next }: { locale: Locale; next: string }) {
   const t = getPostText(locale);
-  const [state, action] = useActionState<SiteFormState, FormData>(loginAction as Action, null);
+  const [state, action] = useActionState<SiteFormState, FormData>(loginAction, null);
   const [restart, setRestart] = useState(false);
   const code = state?.step === "code" && !restart;
 
@@ -26,6 +26,7 @@ export function LoginForm({ locale, next }: { locale: Locale; next: string }) {
         <>
           <input type="hidden" name="step" value="code" />
           <input type="hidden" name="phone" value={state.phone} />
+          <input type="hidden" name="consent" value="on" />
           {state.testCode ? (
             <p className="rounded-md bg-aspan px-4 py-3 font-semibold">{t.testCode(state.testCode)}</p>
           ) : (
@@ -33,19 +34,21 @@ export function LoginForm({ locale, next }: { locale: Locale; next: string }) {
           )}
           <div>
             <label htmlFor="code" className="mb-1.5 block font-bold">{t.code}</label>
-            <input key={state.phone} id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} required autoFocus className="field max-w-48 text-2xl tracking-[0.2em] tabular-nums" />
+            <input key={state.phone} id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} autoFocus className="field max-w-48 text-2xl tracking-[0.2em] tabular-nums" />
             <Alert text={state.errors?.code} />
           </div>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <SubmitButton>{t.enter}</SubmitButton>
-            <button type="button" onClick={() => setRestart(true)} className="min-h-11 font-semibold text-kok underline underline-offset-4">{t.otherPhone}</button>
+            <SubmitButton name="again" value="1" className={LINK}>{t.resend}</SubmitButton>
+            <button type="button" onClick={() => setRestart(true)} className={LINK}>{t.otherPhone}</button>
           </div>
         </>
       ) : (
         <>
           <div>
             <label htmlFor="phone" className="mb-1.5 block font-bold">{t.phone}</label>
-            <input id="phone" name="phone" type="tel" autoComplete="tel" required defaultValue={state?.values?.phone ?? ""} placeholder="8 701 123 45 67" className="field text-xl" />
+            <input id="phone" name="phone" type="tel" autoComplete="tel" required defaultValue={state?.values?.phone ?? ""} placeholder="8 701 123 45 67" aria-describedby="phone-hint" className="field text-xl" />
+            <p id="phone-hint" className="mt-1 text-[0.9375rem] text-soft">{t.phoneHint}</p>
             <Alert text={state?.errors?.phone} />
           </div>
           <div>
@@ -64,20 +67,31 @@ export function LoginForm({ locale, next }: { locale: Locale; next: string }) {
   );
 }
 
-export function ReplyForm({ locale, number }: { locale: Locale; number: number }) {
+/** canCall – модератор ждёт ответа: рядом стоит кнопка, которая сразу зовёт человека. */
+export function ReplyForm({ locale, number, canCall }: { locale: Locale; number: number; canCall: boolean }) {
   const t = getPostText(locale);
-  const [state, action] = useActionState<SiteFormState, FormData>(replyAction as Action, null);
+  const [state, action] = useActionState<SiteFormState, FormData>(replyAction, null);
   return (
-    <form action={action} className="border-t border-line pt-4">
-      <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="number" value={number} />
-      <label htmlFor="message" className="sr-only">{t.reply}</label>
-      <div className="flex items-end gap-2.5">
-        <textarea id="message" name="message" rows={2} maxLength={1000} required placeholder={t.reply} defaultValue={state?.values?.message ?? ""} className="field" />
-        <SubmitButton>{t.replySend}</SubmitButton>
-      </div>
-      <Alert text={state?.errors?.message} />
-    </form>
+    <div className="border-t border-line pt-4">
+      <form action={action}>
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="number" value={number} />
+        <label htmlFor="message" className="sr-only">{t.reply}</label>
+        <div className="flex items-end gap-2.5">
+          <textarea id="message" name="message" rows={2} maxLength={1000} required placeholder={t.reply} defaultValue={state?.values?.message ?? ""} className="field" />
+          <SubmitButton>{t.replySend}</SubmitButton>
+        </div>
+        <Alert text={state?.errors?.message} />
+      </form>
+      {canCall && (
+        <form action={action} className="mt-1">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="number" value={number} />
+          <input type="hidden" name="call" value="1" />
+          <SubmitButton className={LINK}>{t.callEditor}</SubmitButton>
+        </form>
+      )}
+    </div>
   );
 }
 
@@ -91,7 +105,33 @@ export function RemoveButton({ locale, number }: { locale: Locale; number: numbe
       <input type="hidden" name="number" value={number} />
       <span>{t.removeAsk}</span>
       <SubmitButton>{t.removeSure}</SubmitButton>
+      <button type="button" onClick={() => setAsking(false)} className={LINK}>{t.cancel}</button>
     </form>
+  );
+}
+
+/** Удаление всех своих данных: обещано в правилах, спрашиваем один раз. */
+export function ForgetMe({ locale }: { locale: Locale }) {
+  const t = getPostText(locale);
+  const [state, action] = useActionState<SiteFormState, FormData>(forgetMeAction, null);
+  const [asking, setAsking] = useState(false);
+  return (
+    <div className="mt-12 border-t border-line pt-4">
+      {asking ? (
+        <form action={action} className="max-w-2xl space-y-4 bg-aspan p-6">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="sure" value="1" />
+          <p className="text-lg">{t.forgetAsk}</p>
+          <Alert text={state?.errors?.form} />
+          <p className="flex flex-wrap items-center gap-5">
+            <SubmitButton>{t.forgetSure}</SubmitButton>
+            <button type="button" onClick={() => setAsking(false)} className={LINK}>{t.cancel}</button>
+          </p>
+        </form>
+      ) : (
+        <button type="button" onClick={() => setAsking(true)} className="min-h-11 text-soft underline underline-offset-4 hover:text-al">{t.forget}</button>
+      )}
+    </div>
   );
 }
 
@@ -99,7 +139,7 @@ type Term = { term: string; name: string; amount: number };
 
 export function PayForm({ locale, postId, terms, methods }: { locale: Locale; postId: string; terms: Term[]; methods: { halyk: boolean; kaspi: boolean; test: boolean } }) {
   const t = getPostText(locale);
-  const [state, action] = useActionState<SiteFormState, FormData>(payAction as Action, null);
+  const [state, action] = useActionState<SiteFormState, FormData>(payAction, null);
   if (!methods.halyk && !methods.kaspi) {
     return <p>{t.payNone} <Link href={`/${locale}/hat`} className="font-semibold text-kok underline underline-offset-4">{t.letterTitle}</Link></p>;
   }
@@ -145,19 +185,23 @@ export function PayWatcher({ id, status, expiresAt, locale }: { id: string; stat
   const done = useRef(false);
   useEffect(() => {
     const tick = () => setLeft(Math.max(0, Math.round((expiresAt - Date.now()) / 1000)));
-    tick();
-    const clock = setInterval(tick, 1000);
-    const poll = setInterval(async () => {
+    const ask = async () => {
       if (done.current || document.hidden) return;
       const answer = await fetch(`/api/orders/${id}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       if (answer && answer.status !== status) {
         done.current = true;
         window.location.reload();
       }
-    }, 4000);
+    };
+    tick();
+    const clock = setInterval(tick, 1000);
+    const poll = setInterval(ask, 4000);
+    // Человек вернулся из приложения банка: спрашиваем сразу, не дожидаясь очередных четырёх секунд.
+    document.addEventListener("visibilitychange", ask);
     return () => {
       clearInterval(clock);
       clearInterval(poll);
+      document.removeEventListener("visibilitychange", ask);
     };
   }, [id, status, expiresAt]);
   return (
@@ -170,7 +214,7 @@ export function PayWatcher({ id, status, expiresAt, locale }: { id: string; stat
 
 export function LetterForm({ locale, kind: first }: { locale: Locale; kind: "news" | "question" | "ad" }) {
   const t = getPostText(locale);
-  const [state, action] = useActionState<SiteFormState, FormData>(letterAction as Action, null);
+  const [state, action] = useActionState<SiteFormState, FormData>(letterAction, null);
   const [kind, setKind] = useState(first);
   const [again, setAgain] = useState(0);
   if (state?.done && again === 0) {
@@ -213,7 +257,10 @@ export function LetterForm({ locale, kind: first }: { locale: Locale; kind: "new
         <input id="letter-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="block w-full file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-md file:border-0 file:bg-aspan-deep file:px-4 file:font-semibold" />
       </div>
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[999rem]" />
-      <SubmitButton>{t.letterSend}</SubmitButton>
+      <div>
+        <SubmitButton>{t.letterSend}</SubmitButton>
+        <p className="mt-2 text-[0.9375rem] text-soft">{t.letterConsent} <Link href={`/${locale}/ereje`} className="text-kok underline underline-offset-4">{t.rules}</Link></p>
+      </div>
     </form>
   );
 }

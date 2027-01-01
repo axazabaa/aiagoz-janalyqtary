@@ -4,12 +4,15 @@ import { LetterForm } from "@/components/posts/account";
 import { CONTACT, getDictionary } from "@/i18n/dictionary";
 import { getPostText } from "@/i18n/posts";
 import { isLocale } from "@/lib/time";
+import { pageMeta } from "@/server/meta";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return isLocale(locale) ? { title: getPostText(locale).letterTitle } : {};
+  if (!isLocale(locale)) return {};
+  const t = getPostText(locale);
+  return pageMeta(locale, "/hat", { title: t.letterTitle, description: t.letterLead });
 }
 
 export default async function LetterPage({ params, searchParams }: Props) {

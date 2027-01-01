@@ -3,11 +3,13 @@ import {
   bigint,
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
@@ -107,6 +109,10 @@ export const posts = pgTable(
     expiresAt: timestamp("expires_at", { withTimezone: true }),
     /** Оплаченное, но ещё не показанное время. Правка текста его не сжигает. */
     leftSeconds: integer("left_seconds").notNull().default(0),
+    /** Читатель написал, когда модератор уже не отвечает: сообщение ждёт редактора. */
+    askedAt: timestamp("asked_at", { withTimezone: true }),
+    /** Кто снял объявление. Снятое самим автором редактор вернуть не может. */
+    removedBy: text("removed_by").$type<"reader" | "editor">(),
     views: integer("views").notNull().default(0),
     phoneViews: integer("phone_views").notNull().default(0),
     /** Пример для пустой ленты, на карточке подписан «Үлгі». */
@@ -242,6 +248,8 @@ export const orders = pgTable(
     links: jsonb("links").$type<BankLink[]>().notNull().default([]),
     /** Номер операции в банке, нужен для возврата. */
     bankOperationId: text("bank_operation_id"),
+    /** Что насторожило в ответе банка: другая сумма, деньги только заблокированы. Решает редактор. */
+    note: text("note"),
     confirmedBy: uuid("confirmed_by").references(() => users.id, { onDelete: "set null" }),
     checkedAt: timestamp("checked_at", { withTimezone: true }),
     paidAt: timestamp("paid_at", { withTimezone: true }),
@@ -299,6 +307,23 @@ export const articleViews = pgTable("article_views", {
   slug: text("slug").primaryKey(),
   count: bigint("count", { mode: "number" }).notNull().default(0),
 });
+
+/** Посещаемость по дням. Сами посетители не хранятся, только числа. */
+export const siteDays = pgTable("site_days", {
+  day: date("day").primaryKey(),
+  views: integer("views").notNull().default(0),
+  visitors: integer("visitors").notNull().default(0),
+});
+
+/** Отпечаток посетителя на один день, чтобы не посчитать его дважды. Через два дня стирается. */
+export const siteVisitors = pgTable(
+  "site_visitors",
+  {
+    day: date("day").notNull(),
+    visitor: text("visitor").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.visitor] })],
+);
 
 export type Reader = typeof readers.$inferSelect;
 export type Post = typeof posts.$inferSelect;

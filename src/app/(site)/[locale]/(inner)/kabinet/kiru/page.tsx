@@ -2,12 +2,16 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { LoginForm } from "@/components/posts/account";
 import { getPostText } from "@/i18n/posts";
+import { safeNext } from "@/lib/safe-next";
 import { isLocale } from "@/lib/time";
-import { getReader, safeNext } from "@/server/reader/session";
+import { getReader } from "@/server/reader/session";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-export const metadata: Metadata = { robots: { index: false } };
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  return { title: isLocale(locale) ? getPostText(locale).loginTitle : undefined, robots: { index: false } };
+}
 
 export default async function ReaderLoginPage({ params, searchParams }: Props) {
   const { locale } = await params;

@@ -7,6 +7,7 @@ import { StoryBrief } from "@/components/news/Story";
 import { getDictionary } from "@/i18n/dictionary";
 import { formatDay, isLocale } from "@/lib/time";
 import { getIssue, listArticles } from "@/server/articles";
+import { pageMeta } from "@/server/meta";
 import { getIssues, getRubrics } from "@/server/queries";
 
 type Props = { params: Promise<{ locale: string; number: string }> };
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, number } = await params;
   if (!isLocale(locale) || !/^\d{1,6}$/.test(number)) return {};
   const issue = await getIssue(Number(number));
-  return issue ? { title: getDictionary(locale).issueTitle(issue.number) } : {};
+  return issue ? pageMeta(locale, `/nomir/${number}`, { title: `${getDictionary(locale).issueTitle(issue.number)}, ${formatDay(issue.publishedOn, locale, true)}` }) : {};
 }
 
 export default async function IssuePage({ params }: Props) {
@@ -30,7 +31,9 @@ export default async function IssuePage({ params }: Props) {
     getRubrics(),
     getIssues(),
   ]);
-  const others = issues.filter((item) => item.id !== issue.id);
+  // Соседние номера, а не все подряд: за год их больше пятидесяти.
+  const at = issues.findIndex((item) => item.id === issue.id);
+  const others = issues.slice(Math.max(0, at - 3), at + 4).filter((item) => item.id !== issue.id);
 
   return (
     <>
@@ -61,10 +64,12 @@ export default async function IssuePage({ params }: Props) {
                   </Link>
                 </li>
               ))}
+              <li><Link href={`/${locale}/nomir`} className="inline-block py-1 font-bold text-kok underline underline-offset-4 hover:text-al">{d.issues}</Link></li>
             </ul>
           )}
         </div>
         <div>
+          {articles.length === 0 && <p className="text-lg">{d.issueEmpty}</p>}
           {rubrics.map((rubric) => {
             const list = articles.filter((article) => article.rubric.slug === rubric.slug);
             if (list.length === 0) return null;

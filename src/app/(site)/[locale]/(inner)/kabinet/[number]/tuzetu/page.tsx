@@ -4,12 +4,18 @@ import { PostForm } from "@/components/posts/PostForm";
 import { getPostText } from "@/i18n/posts";
 import { formatPhone } from "@/lib/phone";
 import { isLocale } from "@/lib/time";
+import { isLive } from "@/server/posts/flow";
 import { getMine } from "@/server/posts/posts";
 import { requireReader } from "@/server/reader/session";
 
-export const metadata: Metadata = { robots: { index: false } };
+type Props = { params: Promise<{ locale: string; number: string }> };
 
-export default async function EditPostPage({ params }: { params: Promise<{ locale: string; number: string }> }) {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  return { title: isLocale(locale) ? getPostText(locale).editTitle : undefined, robots: { index: false } };
+}
+
+export default async function EditPostPage({ params }: Props) {
   const { locale, number } = await params;
   if (!isLocale(locale) || !/^\d{1,9}$/.test(number)) notFound();
   const reader = await requireReader(locale, `/${locale}/kabinet/${number}/tuzetu`);
@@ -24,6 +30,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ local
         locale={locale}
         initial={{
           number: post.number,
+          live: isLive(post),
           rubric: post.rubric,
           title: post.title,
           text: post.text,

@@ -2,14 +2,15 @@
 
 import { useActionState } from "react";
 import { saveArticleAction } from "@/app/(desk)/redaksia/actions";
+import { toLocal } from "@/lib/time";
 import type { Article } from "@/server/db/schema";
+import { BodyField } from "./BodyField";
 import { Check, Field, FormError, ImageField, Submit } from "./fields";
 
 type Option = { value: string; label: string };
 type Props = { article: Article | null; rubrics: Option[]; issues: Option[]; canPublish: boolean };
 
-const BODY_HINT =
-  "Бос жол – жаңа абзац. «## » – ішкі тақырып, «- » – тізім, «> » – дәйексөз, келесі жолда «— Аты-жөні». Кесте жолы: | а | б |";
+const BODY_HINT = "Бос жол – жаңа абзац. Дәйексөздің астына «— Аты-жөні» деп жазсаңыз, кім айтқаны көрінеді. Кесте жолы: | а | б |";
 
 const FOCUS: Option[] = [
   { value: "50% 15%", label: "Жоғарғы жағы (портрет)" },
@@ -28,6 +29,7 @@ export function ArticleForm({ article, rubrics, issues, canPublish }: Props) {
   return (
     <form action={action} className="grid items-start gap-8 lg:grid-cols-[1fr_21rem]">
       <input type="hidden" name="id" value={article?.id ?? ""} />
+      <input type="hidden" name="seen" value={article?.updatedAt.getTime() ?? ""} />
       <div className="space-y-8">
         <FormError state={state} />
         <fieldset className="space-y-4 bg-white p-5 sm:p-7">
@@ -35,7 +37,7 @@ export function ArticleForm({ article, rubrics, issues, canPublish }: Props) {
           <h2 className="head text-[1.5rem]">Қазақша</h2>
           <Field name="titleKk" label="Тақырып" state={state} initial={article?.titleKk} required />
           <Field name="leadKk" label="Қысқаша мазмұны" state={state} initial={article?.leadKk} rows={2} hint="Тақырыптың астында және тізімде көрінеді." />
-          <Field name="bodyKk" label="Мәтін" state={state} initial={article?.bodyKk} rows={16} required hint={BODY_HINT} />
+          <BodyField name="bodyKk" label="Мәтін" lang="kk" state={state} initial={article?.bodyKk} rows={16} required hint={BODY_HINT} />
         </fieldset>
         <fieldset className="space-y-4 bg-white p-5 sm:p-7" lang="ru">
           <legend className="sr-only">Орысша мәтін</legend>
@@ -43,7 +45,7 @@ export function ArticleForm({ article, rubrics, issues, canPublish }: Props) {
           <p className="text-soft">Если оставить пустым, на русской версии покажем казахский текст с пометкой.</p>
           <Field name="titleRu" label="Заголовок" state={state} initial={article?.titleRu} />
           <Field name="leadRu" label="Коротко о чём" state={state} initial={article?.leadRu} rows={2} />
-          <Field name="bodyRu" label="Текст" state={state} initial={article?.bodyRu} rows={12} />
+          <BodyField name="bodyRu" label="Текст" lang="ru" state={state} initial={article?.bodyRu} rows={12} />
         </fieldset>
       </div>
 
@@ -54,6 +56,9 @@ export function ArticleForm({ article, rubrics, issues, canPublish }: Props) {
           </Submit>
           {canPublish && article?.status !== "published" && (
             <Submit name="intent" value="publish" className="button w-full">Сақтап, сайтқа шығару</Submit>
+          )}
+          {canPublish && (
+            <Field name="publishAt" label="Шығатын күні мен уақыты" type="datetime-local" state={state} initial={article?.publishedAt ? toLocal(article.publishedAt) : ""} hint="Бос болса, бірден шығады. Алдағы уақытты қойсаңыз, мақала сол сағатта өзі ашылады." />
           )}
           {!canPublish && <p className="text-[0.9375rem] text-soft">Дайын мәтінді редактор тексеріп, сайтқа шығарады.</p>}
         </div>

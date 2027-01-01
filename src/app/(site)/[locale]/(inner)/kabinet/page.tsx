@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { signOutReaderAction } from "@/app/(site)/[locale]/actions";
+import { ForgetMe } from "@/components/posts/account";
 import { StatusBadge } from "@/components/posts/StatusBadge";
 import { getPostText, timeLeft } from "@/i18n/posts";
 import { formatPhone } from "@/lib/phone";
@@ -12,9 +13,14 @@ import { isLive } from "@/server/posts/flow";
 import { listMine } from "@/server/posts/posts";
 import { requireReader } from "@/server/reader/session";
 
-export const metadata: Metadata = { robots: { index: false } };
+type Props = { params: Promise<{ locale: string }> };
 
-export default async function CabinetPage({ params }: { params: Promise<{ locale: string }> }) {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  return { title: isLocale(locale) ? getPostText(locale).myPosts : undefined, robots: { index: false } };
+}
+
+export default async function CabinetPage({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const reader = await requireReader(locale, `/${locale}/kabinet`);
@@ -44,8 +50,8 @@ export default async function CabinetPage({ params }: { params: Promise<{ locale
                 <span className="relative block aspect-square overflow-hidden rounded-md bg-aspan">
                   {photo && <Image src={photo} alt="" fill sizes="96px" className="object-cover" />}
                 </span>
-                <span>
-                  <span className="head story-title block text-[1.375rem]">{post.title}</span>
+                <span className="min-w-0">
+                  <span className="head story-title block text-[1.375rem] break-words">{post.title}</span>
                   <span className="block text-[0.9375rem] text-soft">
                     {t.number(post.number)}, {postRubricName(post.rubric, locale)}
                     {isLive(post, now) && post.expiresAt && `, ${timeLeft(post.expiresAt, now, t)}, ${t.views(post.views)}`}
@@ -57,6 +63,7 @@ export default async function CabinetPage({ params }: { params: Promise<{ locale
           ))}
         </ul>
       )}
+      <ForgetMe locale={locale} />
     </>
   );
 }

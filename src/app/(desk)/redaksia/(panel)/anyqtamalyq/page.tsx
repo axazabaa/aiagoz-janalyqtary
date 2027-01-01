@@ -31,7 +31,7 @@ export default async function PlacesPage({ searchParams }: Props) {
 
   return (
     <>
-      <Saved show={saqtaldy === "1"} />
+      <Saved code={saqtaldy} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="head text-[2.25rem]">Анықтамалық</h1>
         <Link href="/redaksia/anyqtamalyq?oryn=jana" className="button">Орын қосу</Link>

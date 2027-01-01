@@ -30,6 +30,7 @@ export const kaspiLinkInput = z
 
 export async function saveSettings(actor: Actor, value: DeskSettings, amounts: Record<string, number>): Promise<void> {
   assertCan(isEditor(actor));
+  if (Object.values(amounts).some((amount) => !Number.isInteger(amount) || amount <= 0)) throw new Error("Цена должна быть целым числом больше нуля.");
   const db = await getDb();
   await db.transaction(async (tx) => {
     await tx

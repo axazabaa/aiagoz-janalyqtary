@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { FeedPage, pageFrom } from "@/components/news/FeedPage";
+import { FeedPage } from "@/components/news/FeedPage";
 import { Folio } from "@/components/news/Folio";
+import { pageFrom } from "@/components/news/Pager";
 import { isLocale, type Locale } from "@/lib/time";
+import { pageMeta } from "@/server/meta";
 import { getRubrics } from "@/server/queries";
 
 type Props = {
@@ -18,7 +20,8 @@ async function rubricName(slug: string, locale: Locale): Promise<string | null> 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, rubric } = await params;
   if (!isLocale(locale)) return {};
-  return { title: (await rubricName(rubric, locale)) ?? undefined };
+  const title = await rubricName(rubric, locale);
+  return title ? pageMeta(locale, `/janalyq/${rubric}`, { title }) : {};
 }
 
 export default async function RubricPage({ params, searchParams }: Props) {

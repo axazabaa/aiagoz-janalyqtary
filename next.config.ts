@@ -22,7 +22,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   agentRules: false,
   experimental: { serverActions: { bodySizeLimit: "9mb" }, agentUpgrade: false },
-  images: { localPatterns: [{ pathname: "/media/**" }, { pathname: "/brand/**" }] },
+  // Имя файла уникально и содержимое под ним не меняется, поэтому уменьшенные копии храним месяц.
+  images: { localPatterns: [{ pathname: "/media/**" }, { pathname: "/brand/**" }], minimumCacheTTL: 2_592_000 },
   async redirects() {
     return [{ source: "/", destination: "/kk", permanent: false }];
   },
@@ -35,6 +36,8 @@ const config: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          // Браузер учитывает это только по HTTPS. На своём компьютере заголовок ни к чему.
+          ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]),
         ],
       },
     ];

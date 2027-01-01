@@ -86,8 +86,10 @@ export async function createHalykQr(order: Pick<Order, "invoice" | "amount">, de
 }
 
 export type BankAnswer = {
-  state: "waiting" | "paid" | "failed";
+  /** unclear – деньги в банке есть, но сами мы их принять не можем: решает редактор. */
+  state: "waiting" | "paid" | "failed" | "unclear";
   operationId?: string;
+  note?: string;
   raw: Record<string, unknown>;
 };
 
@@ -122,9 +124,14 @@ export function readAnswer(data: Record<string, unknown>, order: Pick<Order, "in
     Number(operation.amount) === order.amount &&
     operation.currency === "KZT" &&
     (!operation.terminalID || operation.terminalID === terminal);
-  if (String(operation.statusName).toUpperCase() === "CHARGE" && matches && typeof operation.id === "string" && operation.id) {
-    return { state: "paid", operationId: operation.id, raw };
+  const status = String(operation.statusName).toUpperCase();
+  const operationId = typeof operation.id === "string" && operation.id ? operation.id : undefined;
+  if (status === "CHARGE" && matches && operationId) return { state: "paid", operationId, raw };
+  if (status === "CHARGE") {
+    return { state: "unclear", operationId, note: `Банк төлемді көріп тұр, бірақ сомасы не нөмірі сәйкес емес: ${operation.amount ?? "?"} ${operation.currency ?? ""}`.trim(), raw };
   }
+  // AUTH: деньги у покупателя заблокированы, но газете ещё не переведены.
+  if (status === "AUTH") return { state: "unclear", operationId, note: "Ақша банкте бұғатталған, бірақ газетке әлі аударылмаған.", raw };
   return { state: "waiting", raw: { ...raw, matches } };
 }
 

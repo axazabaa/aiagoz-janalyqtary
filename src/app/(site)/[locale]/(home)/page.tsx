@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/JsonLd";
 import { OpenPlaces } from "@/components/city/OpenPlaces";
 import { PrayerStrip } from "@/components/city/PrayerStrip";
 import { Header } from "@/components/layout/Header";
@@ -8,17 +10,25 @@ import { AdSlot } from "@/components/news/AdSlot";
 import { Folio } from "@/components/news/Folio";
 import { articleHref, LeadStory, StoryBrief, StoryCard, StoryRow } from "@/components/news/Story";
 import { PostGrid } from "@/components/posts/PostCard";
-import { getDictionary } from "@/i18n/dictionary";
+import { CONTACT, getDictionary } from "@/i18n/dictionary";
 import { getPostText } from "@/i18n/posts";
 import { getPrayerDay } from "@/lib/prayer";
 import { parseBody } from "@/lib/richtext";
 import { addDays, formatDay, isLocale, localNow } from "@/lib/time";
-import { type ArticleCard, getArticle, listArticles } from "@/server/articles";
+import { type ArticleCard, getArticle, listArticles, listMostRead } from "@/server/articles";
 import { listHistory, listPlaces } from "@/server/directory";
+import { pageMeta } from "@/server/meta";
 import { listLivePosts } from "@/server/posts/posts";
 import { getIssues, getRubrics } from "@/server/queries";
+import { siteUrl } from "@/server/site";
 
 const BRIEFS = 4;
+const MOST_READ = 5;
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return isLocale(locale) ? pageMeta(locale, "") : {};
+}
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -28,13 +38,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const { date } = localNow(now);
 
   const p = getPostText(locale);
-  const [articles, rubrics, issues, places, history, posts] = await Promise.all([
+  const [articles, rubrics, issues, places, history, posts, popular] = await Promise.all([
     listArticles(locale, { limit: 80 }),
     getRubrics(),
     getIssues(),
     listPlaces("food"),
     listHistory(),
     listLivePosts({ limit: 8 }),
+    listMostRead(locale, MOST_READ),
   ]);
 
   const lead = articles.find((article) => article.isLead) ?? articles[0];
@@ -66,6 +77,19 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   return (
     <>
+      <JsonLd
+        data={{
+          "@type": "NewsMediaOrganization",
+          name: d.siteName,
+          url: `${siteUrl()}/${locale}`,
+          logo: `${siteUrl()}/brand/icon-512.png`,
+          foundingDate: "1930-10-04",
+          email: CONTACT.email,
+          telephone: CONTACT.phones[0],
+          address: { "@type": "PostalAddress", streetAddress: d.address, addressCountry: "KZ" },
+          sameAs: [CONTACT.instagram],
+        }}
+      />
       <Header locale={locale} variant="home" />
       <main id="main">
         <div className="wrap grid gap-x-10 gap-y-10 pt-8 sm:pt-10 lg:grid-cols-[1fr_19.5rem] xl:grid-cols-[1fr_21.5rem]">
@@ -178,6 +202,20 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <AdSlot slot="home_wide" locale={locale} />
         </div>
 
+        {popular.length === MOST_READ && (
+          <section className="wrap mt-16">
+            <Folio title={d.mostRead} />
+            <ol className="mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-5">
+              {popular.map((article, i) => (
+                <li key={article.slug} className="grid grid-cols-[2.25rem_1fr] gap-x-3 lg:block">
+                  <span aria-hidden className="head text-[2.5rem] leading-none text-aspan-deep tabular-nums">{i + 1}</span>
+                  <Link href={articleHref(article, locale)} className="story block lg:mt-2"><span className="head story-title text-[1.3125rem]">{article.title}</span></Link>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
         {culture.length > 0 && (
           <section className="wrap mt-16">
             <Folio {...rubric("ruhaniat")} aside={seeAll("ruhaniat")} />
@@ -220,13 +258,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <OpenPlaces places={places} locale={locale} now={localNow(now)} limit={6} />
           </div>
           <div>
-            <Folio title={d.issues} />
+            <Folio title={d.issues} href={`/${locale}/nomir`} aside={<Link href={`/${locale}/nomir`} className="underline-offset-4 hover:underline">{d.all}</Link>} />
             <ul className="mt-6 grid grid-cols-2 gap-6">
               {issues.slice(0, 2).map((issue) => (
                 <li key={issue.id}>
                   <Link href={`/${locale}/nomir/${issue.totalNumber}`} className="story block">
                     {issue.cover && (
-                      <Image src={issue.cover} alt="" width={400} height={556} sizes="(min-width: 1024px) 220px, 45vw" className="w-full border border-line" />
+                      <Image src={issue.cover} alt="" width={400} height={577} sizes="(min-width: 1024px) 220px, 45vw" className="h-auto w-full border border-line" />
                     )}
                     <span className="story-title mt-3 block font-serif text-lg font-bold text-al">№ {issue.number} ({issue.totalNumber})</span>
                     <span className="block text-[0.9375rem] text-soft">{formatDay(issue.publishedOn, locale, true)}</span>

@@ -11,6 +11,7 @@ import { PRAYERS } from "@/lib/prayer-next";
 import { formatDay, isLocale, type Locale, localNow, type LocalNow } from "@/lib/time";
 import type { Place } from "@/server/db/schema";
 import { listPlaces } from "@/server/directory";
+import { pageMeta } from "@/server/meta";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -19,7 +20,9 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return isLocale(locale) ? { title: getDictionary(locale).directoryTitle } : {};
+  if (!isLocale(locale)) return {};
+  const d = getDictionary(locale);
+  return pageMeta(locale, "/anyqtamalyq", { title: d.directoryTitle, description: d.directoryLead });
 }
 
 function PlaceRow({ place, locale, now, d }: { place: Place; locale: Locale; now: LocalNow; d: Dictionary }) {

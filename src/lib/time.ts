@@ -38,6 +38,22 @@ export function addDays(date: string, days: number): string {
   return value.toISOString().slice(0, 10);
 }
 
+const clockOf = (minutes: number): string =>
+  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+
+/** Момент → "2027-01-05T09:00" по часам Аягоза, в таком виде его понимает поле формы. */
+export function toLocal(moment: Date): string {
+  const { date, minutes } = localNow(moment);
+  return `${date}T${clockOf(minutes)}`;
+}
+
+/** Обратно: "2027-01-05T09:00" по часам Аягоза → момент. */
+export function fromLocal(value: string): Date {
+  const asUtc = Date.parse(`${value}:00Z`);
+  const shift = Date.parse(`${toLocal(new Date(asUtc))}:00Z`) - asUtc;
+  return new Date(asUtc - shift);
+}
+
 /* Названия заданы вручную: в разных версиях Node казахские даты форматируются по-разному. */
 const MONTHS: Record<Locale, string[]> = {
   kk: ["қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"],
@@ -53,6 +69,12 @@ export function formatDay(date: string, locale: Locale, withYear = false): strin
   const name = MONTHS[locale][month - 1];
   if (!withYear) return `${day} ${name}`;
   return locale === "kk" ? `${year} жылғы ${day} ${name}` : `${day} ${name} ${year} года`;
+}
+
+/** «5 қаңтар, 09:00» – для панели, где важен и час. */
+export function formatMoment(moment: Date, locale: Locale): string {
+  const { date, minutes } = localNow(moment);
+  return `${formatDay(date, locale)}, ${clockOf(minutes)}`;
 }
 
 export function formatToday(now: Date, locale: Locale): string {

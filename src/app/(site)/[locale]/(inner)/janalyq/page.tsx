@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { FeedPage, pageFrom } from "@/components/news/FeedPage";
+import { FeedPage } from "@/components/news/FeedPage";
 import { Folio } from "@/components/news/Folio";
+import { pageFrom } from "@/components/news/Pager";
 import { getDictionary } from "@/i18n/dictionary";
 import { isLocale } from "@/lib/time";
+import { pageMeta } from "@/server/meta";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -12,7 +14,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return isLocale(locale) ? { title: getDictionary(locale).allNews } : {};
+  return isLocale(locale) ? pageMeta(locale, "/janalyq", { title: getDictionary(locale).allNews }) : {};
 }
 
 export default async function NewsPage({ params, searchParams }: Props) {

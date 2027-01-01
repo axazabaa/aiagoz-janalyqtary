@@ -1,11 +1,12 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, count, eq, gt, inArray, lt } from "drizzle-orm";
-import { cookies, headers } from "next/headers";
+import { and, count, eq, gt, inArray, lt, ne } from "drizzle-orm";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getDb } from "../db/client";
 import { loginAttempts, sessions, users } from "../db/schema";
+import { clientIp } from "../request";
 import { verifyPassword } from "./password";
 
 const COOKIE = "redaksia_session";
@@ -49,7 +50,7 @@ export type SignInResult = "ok" | "invalid" | "throttled";
 
 export async function signIn(email: string, password: string): Promise<SignInResult> {
   const db = await getDb();
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const ip = await clientIp();
   // Лимит «почта + адрес» строгий, лимит на саму почту мягкий: чужой не сможет
   // намеренно запереть редактора, просто набирая неверный пароль.
   const limits: Record<string, number> = {
@@ -60,11 +61,10 @@ export async function signIn(email: string, password: string): Promise<SignInRes
   const keys = Object.keys(limits);
   const since = new Date(Date.now() - WINDOW_MINUTES * 60_000);
 
-  await db.delete(loginAttempts).where(lt(loginAttempts.createdAt, since));
   const used = await db
     .select({ key: loginAttempts.key, n: count() })
     .from(loginAttempts)
-    .where(inArray(loginAttempts.key, keys))
+    .where(and(inArray(loginAttempts.key, keys), gt(loginAttempts.createdAt, since)))
     .groupBy(loginAttempts.key);
   if (used.some((row) => row.n >= (limits[row.key] ?? 0))) return "throttled";
 
@@ -88,6 +88,13 @@ export async function signIn(email: string, password: string): Promise<SignInRes
     expires: expiresAt,
   });
   return "ok";
+}
+
+/** После смены пароля остальные устройства выходят, а это остаётся. */
+export async function endOtherSessions(userId: string): Promise<void> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  const db = await getDb();
+  await db.delete(sessions).where(and(eq(sessions.userId, userId), token ? ne(sessions.id, hashToken(token)) : undefined));
 }
 
 export async function signOut(): Promise<void> {

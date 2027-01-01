@@ -7,8 +7,8 @@ import sharp from "sharp";
 /* turbopackIgnore: папка с фото живёт отдельно от кода и в сборку попадать не должна. */
 export const STORAGE_DIR = path.resolve(/*turbopackIgnore: true*/ process.env.STORAGE_DIR || "storage");
 
-const MAX_BYTES = 8 * 1024 * 1024;
-const MAX_VIDEO = 60 * 1024 * 1024;
+export const MAX_BYTES = 8 * 1024 * 1024;
+export const MAX_VIDEO = 60 * 1024 * 1024;
 const TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
 const SERVED: Record<string, string> = { ".webp": "image/webp", ".mp4": "video/mp4", ".webm": "video/webm" };
 
@@ -92,6 +92,29 @@ export async function findMedia(segments: string[]): Promise<{ file: string; typ
     return info.isFile() ? { file, type, size: info.size } : null;
   } catch {
     return null;
+  }
+}
+
+/** "/media/2027-01/a.webp" → ["2027-01", "a.webp"] */
+export const mediaSegments = (url: string): string[] => url.replace(/^\/media\//, "").split("/");
+
+/** Стирает загруженные файлы. Снимки из начального набора общие, их не трогаем. */
+export async function removeMedia(urls: string[]): Promise<void> {
+  for (const url of new Set(urls)) {
+    const segments = mediaSegments(url);
+    if (segments[0] === "seed") continue;
+    const found = await findMedia(segments);
+    if (found) await rm(found.file, { force: true });
+  }
+}
+
+/**
+ * Next.js держит уменьшенные копии снимков у себя. Когда человек просит стереть его данные,
+ * стереть нужно и их. По имени копию не найти, поэтому очищаем всё: нужное создастся заново.
+ */
+export async function forgetResized(): Promise<void> {
+  for (const folder of [[".next", "cache", "images"], [".next", "dev", "cache", "images"]]) {
+    await rm(path.join(/*turbopackIgnore: true*/ process.cwd(), ...folder), { recursive: true, force: true }).catch(() => {});
   }
 }
 

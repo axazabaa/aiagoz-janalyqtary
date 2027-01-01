@@ -3,7 +3,9 @@ import { findPostRubric } from "@/lib/post-rubrics";
 import type { Db } from "../db/client";
 import { type Post, posts } from "../db/schema-posts";
 
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+export const isFree = (rubric: string): boolean => Boolean(findPostRubric(rubric)?.free);
 
 export const secondsLeft = (post: Pick<Post, "expiresAt">, now = new Date()): number =>
   post.expiresAt ? Math.max(0, Math.floor((post.expiresAt.getTime() - now.getTime()) / 1000)) : 0;
@@ -22,7 +24,8 @@ export function afterApproval(post: Pick<Post, "leftSeconds" | "rubric" | "publi
   return {
     status: "published" as const,
     rejectReason: null,
-    publishedAt: post.publishedAt ?? now,
+    // Исправленное объявление возвращается на своё место в ленте, новый срок начинается с новой даты.
+    publishedAt: post.leftSeconds > 0 && post.publishedAt ? post.publishedAt : now,
     expiresAt: new Date(now.getTime() + seconds * 1000),
     leftSeconds: 0,
   };

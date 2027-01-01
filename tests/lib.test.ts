@@ -4,7 +4,7 @@ import { getPrayerDay } from "@/lib/prayer";
 import { nextPrayer } from "@/lib/prayer-next";
 import { parseBody, parseInline } from "@/lib/richtext";
 import { slugify } from "@/lib/slug";
-import { addDays, formatDay, localNow } from "@/lib/time";
+import { addDays, formatDay, fromLocal, localNow, toLocal } from "@/lib/time";
 
 const at = (clock: string, weekday = 4, date = "2026-12-31") => {
   const [h = 0, m = 0] = clock.split(":").map(Number);
@@ -14,6 +14,11 @@ const at = (clock: string, weekday = 4, date = "2026-12-31") => {
 describe("время Аягоза", () => {
   it("UTC+5: вечером 31-го по Гринвичу в Аягозе уже 1 января", () => {
     expect(localNow(new Date("2026-12-31T19:30:00Z"))).toEqual({ date: "2027-01-01", weekday: 5, minutes: 30 });
+  });
+  it("время из формы туда и обратно не сдвигается", () => {
+    expect(fromLocal("2027-01-05T09:00").toISOString()).toBe("2027-01-05T04:00:00.000Z");
+    expect(toLocal(new Date("2026-12-31T19:30:00Z"))).toBe("2027-01-01T00:30");
+    expect(toLocal(fromLocal("2027-07-14T23:59"))).toBe("2027-07-14T23:59");
   });
   it("дни переходят через год", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
@@ -81,6 +86,19 @@ describe("разметка статьи", () => {
   });
   it("выделение", () => {
     expect(parseInline("бұл **маңызды** сөз")).toEqual([{ text: "бұл " }, { text: "маңызды", strong: true }, { text: " сөз" }]);
+  });
+  it("ссылки: только обычные адреса и свои страницы", () => {
+    expect(parseInline("толығырақ [мына жерде](https://example.kz/a) және [осында](/kk/tarih)")).toEqual([
+      { text: "толығырақ " }, { text: "мына жерде", href: "https://example.kz/a" }, { text: " және " }, { text: "осында", href: "/kk/tarih" },
+    ]);
+    expect(parseInline("[x](javascript:alert(1))").some((part) => part.href)).toBe(false);
+    expect(parseInline("[x](//evil.example)").some((part) => part.href)).toBe(false);
+  });
+  it("галерея принимает только свои файлы", () => {
+    expect(parseBody("![Подпись | Автор](/media/seed/a.webp)\n![](/media/seed/b.webp)")).toEqual([
+      { type: "photos", photos: [{ path: "/media/seed/a.webp", caption: "Подпись", credit: "Автор" }, { path: "/media/seed/b.webp" }] },
+    ]);
+    expect(parseBody("![x](https://evil.example/a.png)")[0]?.type).toBe("paragraph");
   });
   it("HTML остаётся обычным текстом", () => {
     expect(parseBody("<script>alert(1)</script>")).toEqual([{ type: "paragraph", content: [{ text: "<script>alert(1)</script>" }] }]);

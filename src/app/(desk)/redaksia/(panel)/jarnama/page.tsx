@@ -41,7 +41,7 @@ export default async function AdsPage({ searchParams }: Props) {
 
   return (
     <>
-      <Saved show={saqtaldy === "1"} />
+      <Saved code={saqtaldy} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="head text-[2.25rem]">Жарнама</h1>
         <Link href="/redaksia/jarnama?jarnama=jana" className="button">Жарнама қосу</Link>

@@ -6,12 +6,15 @@ import { CONTACT, getDictionary } from "@/i18n/dictionary";
 import { getPostText } from "@/i18n/posts";
 import { isLocale } from "@/lib/time";
 import { listServices } from "@/server/directory";
+import { pageMeta } from "@/server/meta";
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return isLocale(locale) ? { title: getDictionary(locale).services } : {};
+  if (!isLocale(locale)) return {};
+  const d = getDictionary(locale);
+  return pageMeta(locale, "/qyzmetter", { title: d.services, description: d.servicesLead });
 }
 
 export default async function ServicesPage({ params }: Props) {

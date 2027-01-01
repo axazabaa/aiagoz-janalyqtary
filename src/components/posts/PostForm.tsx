@@ -9,6 +9,8 @@ import { SubmitButton } from "./bits";
 
 export type PostInitial = {
   number: number | null;
+  /** Объявление сейчас на сайте: на время проверки оно оттуда уйдёт. */
+  live: boolean;
   rubric: string;
   title: string;
   text: string;
@@ -57,8 +59,11 @@ export function PostForm({ locale, initial }: { locale: Locale; initial: PostIni
 
   const addPhotos = async (files: FileList | null) => {
     setUploadError(null);
-    for (const file of Array.from(files ?? []).slice(0, MAX - photos.length)) {
-      setBusy((n) => n + 1);
+    const chosen = Array.from(files ?? []).slice(0, MAX - photos.length);
+    if (photoInput.current) photoInput.current.value = "";
+    // Счётчик ставим сразу на все снимки: пока хоть один в пути, отправить форму нельзя.
+    setBusy((n) => n + chosen.length);
+    for (const file of chosen) {
       try {
         const body = new FormData();
         const small = await shrink(file);
@@ -73,7 +78,6 @@ export function PostForm({ locale, initial }: { locale: Locale; initial: PostIni
         setBusy((n) => n - 1);
       }
     }
-    if (photoInput.current) photoInput.current.value = "";
   };
 
   const addVideo = async (file: File | undefined) => {
@@ -131,13 +135,13 @@ export function PostForm({ locale, initial }: { locale: Locale; initial: PostIni
 
       <div>
         <label htmlFor="title" className={label}>{t.title}</label>
-        <input {...field("title")} required maxLength={90} placeholder={t.titleHint} />
+        <input {...field("title")} required minLength={5} maxLength={90} placeholder={t.titleHint} />
         {error("title")}
       </div>
 
       <div>
         <label htmlFor="text" className={label}>{t.text}</label>
-        <textarea {...field("text")} required rows={7} maxLength={3000} placeholder={t.textHint} onChange={(event) => setLength(event.target.value.length)} />
+        <textarea {...field("text")} required minLength={10} rows={7} maxLength={3000} placeholder={t.textHint} onChange={(event) => setLength(event.target.value.length)} />
         <p className="mt-1 text-right text-[0.9375rem] text-soft tabular-nums">{length} / 3000</p>
         {error("text")}
       </div>
@@ -163,9 +167,8 @@ export function PostForm({ locale, initial }: { locale: Locale; initial: PostIni
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
           {photos.map((path, i) => (
             <li key={path} className="relative">
-              {/* biome-ignore lint/performance/noImgElement: маленькое превью своего файла */}
               <img src={path} alt="" className="aspect-square w-full rounded-md bg-aspan object-cover" />
-              <button type="button" onClick={() => setPhotos((list) => list.filter((item) => item !== path))} aria-label={t.removePhoto} className="absolute -top-2 -right-2 grid size-9 place-items-center rounded-full bg-al font-bold text-white shadow">×</button>
+              <button type="button" onClick={() => setPhotos((list) => list.filter((item) => item !== path))} aria-label={`${t.removePhoto} ${i + 1}`} className="absolute -top-2 -right-2 grid size-9 place-items-center rounded-full bg-al font-bold text-white shadow">×</button>
               {i > 0 && (
                 <button type="button" onClick={() => setPhotos((list) => [path, ...list.filter((item) => item !== path)])} className="mt-1 min-h-9 w-full text-sm font-semibold text-kok underline underline-offset-2">{t.makeFirst}</button>
               )}
@@ -190,14 +193,14 @@ export function PostForm({ locale, initial }: { locale: Locale; initial: PostIni
           <p className={label}>{t.video}</p>
           {video ? (
             <div>
-              {/* biome-ignore lint/a11y/useMediaCaption: видео читателя, субтитров к нему нет */}
               <video src={video} controls preload="metadata" className="max-h-72 rounded-md bg-ink" />
               <button type="button" onClick={() => setVideo(null)} className="mt-1 min-h-11 font-semibold text-kok underline underline-offset-4">{t.removeVideo}</button>
             </div>
           ) : (
             <button type="button" onClick={() => videoInput.current?.click()} disabled={busy > 0} className="button button-quiet">{busy > 0 ? t.uploading : t.addVideo}</button>
           )}
-          <input ref={videoInput} type="file" accept="video/mp4,video/webm" hidden onChange={(event) => addVideo(event.target.files?.[0])} />
+          {/* quicktime – так iPhone называет свои ролики, внутри тот же MP4 */}
+          <input ref={videoInput} type="file" accept="video/mp4,video/quicktime,video/webm" hidden onChange={(event) => addVideo(event.target.files?.[0])} />
           <p className="mt-1.5 text-[0.9375rem] text-soft">{t.videoHint}</p>
         </div>
       )}
@@ -220,18 +223,22 @@ export function PostForm({ locale, initial }: { locale: Locale; initial: PostIni
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="contactName" className={label}>{t.contactName}</label>
-          <input {...field("contactName")} required maxLength={60} autoComplete="name" />
+          <input {...field("contactName")} required minLength={2} maxLength={60} autoComplete="name" />
           {error("contactName")}
         </div>
         <div>
           <label htmlFor="contactPhone" className={label}>{t.contactPhone}</label>
           <input {...field("contactPhone")} type="tel" required autoComplete="tel" />
+          <p className="mt-1 text-[0.9375rem] text-soft">{t.phoneHint}</p>
           {error("contactPhone")}
         </div>
       </div>
 
-      {initial.number && <p className="bg-aspan px-4 py-3">{t.editNote}</p>}
-      <SubmitButton busy={t.sending} className="button w-full text-lg sm:w-auto sm:px-8">{initial.number ? t.save : t.send}</SubmitButton>
+      {initial.number && <p className="bg-aspan px-4 py-3">{t.editNote}{initial.live && ` ${t.editLive}`}</p>}
+      <div>
+        <SubmitButton busy={t.sending} disabled={busy > 0} className="button w-full text-lg sm:w-auto sm:px-8">{initial.number ? t.save : t.send}</SubmitButton>
+        {busy > 0 && <p role="status" className="mt-2 text-soft">{t.uploadWait}</p>}
+      </div>
     </form>
   );
 }

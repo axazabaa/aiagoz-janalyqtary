@@ -15,6 +15,7 @@ export const readerLinks = (d: Dictionary, locale: Locale): NavItem[] => [
   { href: `/${locale}/jazbalar`, label: getPostText(locale).feedTitle },
   { href: `/${locale}/jerlester`, label: getPostText(locale).jerlesTitle },
   { href: `/${locale}/anyqtamalyq`, label: d.directory },
+  { href: `/${locale}/nomir`, label: d.issues },
   { href: `/${locale}/tarih`, label: d.history },
   { href: `/${locale}/qyzmetter`, label: d.services },
   { href: `/${locale}/hat`, label: getPostText(locale).letterTitle },

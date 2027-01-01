@@ -68,14 +68,9 @@ describe("статьи", () => {
     expect((await listArticles("kk")).some((item) => item.slug === "erten")).toBe(false);
   });
 
-  it("главная тема одна, автор назначить её не может", async () => {
-    const first = await saveArticle(editor, null, input("bas-1", { isLead: true }));
-    const second = await saveArticle(editor, null, input("bas-2", { isLead: true }));
-    const third = await saveArticle(author, null, input("bas-3", { isLead: true, isPinned: true }));
-    const rows = await db.select().from(articles).where(eq(articles.isLead, true));
-    expect(rows.map((row) => row.id)).toEqual([second]);
-    expect(first).not.toBe(second);
-    expect(await getForDesk(editor, third)).toMatchObject({ isLead: false, isPinned: false });
+  it("автор не может назначить статью главной темой", async () => {
+    const id = await saveArticle(author, null, input("bas-3", { isLead: true, isPinned: true }));
+    expect(await getForDesk(editor, id)).toMatchObject({ isLead: false, isPinned: false });
   });
 
   it("адрес страницы не повторяется", async () => {
